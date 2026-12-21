@@ -1,0 +1,22 @@
+\begin{tikzpicture}[
+  x=0.85cm,y=0.85cm,every node/.style={font=\scriptsize},
+  place/.style={circle,draw,minimum size=7mm,inner sep=0pt,thick},
+  trans/.style={rectangle,draw,fill=black,minimum width=1.6mm,minimum height=7mm,inner sep=0pt},
+  arc/.style={-{Latex[length=2mm]},semithick}]
+
+\node[place,tokens=1,label={[align=center,inner sep=1pt]above:\textbf{P0}\\zielone}] (P0) at (0.00,1.70) {};
+\node[place,label={[align=center,inner sep=1pt]right:\textbf{P1}\\żółte}] (P1) at (1.47,-0.85) {};
+\node[place,label={[align=center,inner sep=1pt]left:\textbf{P2}\\czerwone}] (P2) at (-1.47,-0.85) {};
+\node[trans,rotate=30] (T0) at (1.47,0.85) {};
+\node[align=center,inner sep=1pt,anchor=west] at (1.78,0.85) {\textbf{T0}};
+\node[trans,rotate=90] (T1) at (0.00,-1.70) {};
+\node[align=center,inner sep=1pt,anchor=north] at (0.00,-1.88) {\textbf{T1}};
+\node[trans,rotate=-30] (T2) at (-1.47,0.85) {};
+\node[align=center,inner sep=1pt,anchor=east] at (-1.78,0.85) {\textbf{T2}};
+\draw[arc] (P0) to (T0);
+\draw[arc] (T2) to (P0);
+\draw[arc] (T0) to (P1);
+\draw[arc] (P1) to (T1);
+\draw[arc] (T1) to (P2);
+\draw[arc] (P2) to (T2);
+\end{tikzpicture}

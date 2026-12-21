@@ -1,0 +1,42 @@
+\begin{tikzpicture}[
+  x=0.8cm,y=0.8cm,every node/.style={font=\scriptsize},
+  place/.style={circle,draw,minimum size=7mm,inner sep=0pt,thick},
+  trans/.style={rectangle,draw,fill=black,minimum width=1.6mm,minimum height=7mm,inner sep=0pt},
+  arc/.style={-{Latex[length=2mm]},semithick}]
+
+\node[place,tokens=1,label={[align=center,inner sep=1pt]left:\textbf{P0}\\A: lokalnie}] (P0) at (0.00,4.80) {};
+\node[place,label={[align=center,inner sep=1pt]left:\textbf{P1}\\A: czeka}] (P1) at (0.00,2.40) {};
+\node[place,label={[align=center,inner sep=1pt]left:\textbf{P2}\\A: sekcja}] (P2) at (0.00,0.00) {};
+\node[place,tokens=1,label={[align=center,inner sep=1pt]right:\textbf{P3}\\B: lokalnie}] (P3) at (7.20,4.80) {};
+\node[place,label={[align=center,inner sep=1pt]right:\textbf{P4}\\B: czeka}] (P4) at (7.20,2.40) {};
+\node[place,label={[align=center,inner sep=1pt]right:\textbf{P5}\\B: sekcja}] (P5) at (7.20,0.00) {};
+\node[place,tokens=1,label={[align=center,inner sep=1pt]below:\textbf{P6}\\muteks}] (P6) at (3.60,1.20) {};
+\node[trans,rotate=0] (T0) at (0.00,3.60) {};
+\node[align=center,inner sep=1pt,anchor=east] at (-0.18,3.60) {\textbf{T0}\\żądanie};
+\node[trans,rotate=0] (T1) at (0.00,1.20) {};
+\node[align=center,inner sep=1pt,anchor=east] at (-0.18,1.20) {\textbf{T1}\\wejście};
+\node[trans,rotate=0] (T2) at (0.00,-1.40) {};
+\node[align=center,inner sep=1pt,anchor=east] at (-0.18,-1.40) {\textbf{T2}\\wyjście};
+\node[trans,rotate=0] (T3) at (7.20,3.60) {};
+\node[align=center,inner sep=1pt,anchor=west] at (7.38,3.60) {\textbf{T3}\\żądanie};
+\node[trans,rotate=0] (T4) at (7.20,1.20) {};
+\node[align=center,inner sep=1pt,anchor=west] at (7.38,1.20) {\textbf{T4}\\wejście};
+\node[trans,rotate=0] (T5) at (7.20,-1.40) {};
+\node[align=center,inner sep=1pt,anchor=west] at (7.38,-1.40) {\textbf{T5}\\wyjście};
+\draw[arc] (P0) to (T0);
+\draw[arc,bend right=55] (T2) to (P0);
+\draw[arc] (T0) to (P1);
+\draw[arc] (P1) to (T1);
+\draw[arc] (T1) to (P2);
+\draw[arc] (P2) to (T2);
+\draw[arc] (P3) to (T3);
+\draw[arc,bend left=55] (T5) to (P3);
+\draw[arc] (T3) to (P4);
+\draw[arc] (P4) to (T4);
+\draw[arc] (T4) to (P5);
+\draw[arc] (P5) to (T5);
+\draw[arc] (P6) to (T1);
+\draw[arc] (T2) to (P6);
+\draw[arc] (P6) to (T4);
+\draw[arc] (T5) to (P6);
+\end{tikzpicture}

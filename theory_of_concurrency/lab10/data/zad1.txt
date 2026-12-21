@@ -1,0 +1,7 @@
+# Zadanie 1: niezależność wyznaczana z akcji (zbiory zmiennych odczytywanych i zapisywanych)
+actions:
+  a: x := x + y
+  b: y := y + 2z
+  c: x := 3x + z
+  d: z := y - z
+word: baadcb

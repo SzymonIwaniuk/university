@@ -1,0 +1,701 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[
+    a4paper,
+    left=15mm,
+    right=15mm,
+    top=30mm,
+    bottom=25mm,
+    headheight=25mm
+]{geometry}
+\usepackage{graphicx}
+\usepackage{polski}
+\usepackage[utf8]{inputenc}
+\usepackage{enumerate}
+\usepackage{comment}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+\usepackage{indentfirst}
+\usepackage{multirow}
+\usepackage{multicol}
+\usepackage{float}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{wrapfig}
+\usepackage{layout}
+\usepackage{textcomp}
+\usepackage[center]{caption}
+\usepackage{subcaption}
+\usepackage{siunitx}
+\usepackage[mathscr]{euscript}
+\usepackage{xcolor,colortbl}
+\usepackage{setspace}
+\usepackage{algorithm}
+\usepackage[rightComments=false]{algpseudocodex}
+\usepackage{listings}
+\usepackage{amsthm}
+\usepackage{needspace}
+
+% no lone first/last lines of a paragraph on a page
+\widowpenalty=10000
+\clubpenalty=10000
+\displaywidowpenalty=10000
+
+\sisetup{output-exponent-marker=\ensuremath{\mathrm{e}}, output-decimal-marker={,}}
+\algrenewcommand\algorithmicprocedure{\textbf{Procedura}}
+\algrenewcommand\algorithmicfor{\textbf{Dla}}
+\algrenewcommand\algorithmicdo{\textbf{powtarzaj}}
+\algrenewcommand\algorithmicwhile{\textbf{Dopóki}}
+\algrenewcommand\algorithmicloop{\textbf{Powtarzaj}}
+\algrenewcommand\algorithmicif{\textbf{Jeżeli}}
+\algrenewcommand\algorithmicelse{\textbf{Inaczej}}
+\algrenewcommand\algorithmicthen{\textbf{wykonaj}}
+\algrenewcommand\algorithmicend{\textbf{Koniec}}
+\algrenewcommand\algorithmicreturn{\textbf{zwróć}}
+
+\newenvironment{algorytm}[1][htb]
+  {\par\bigskip\floatname{algorithm}{}\renewcommand{\thealgorithm}{}
+   \begin{algorithm}[#1]%
+  }{\end{algorithm}\par\bigskip}
+
+\renewcommand{\baselinestretch}{1.18}
+\renewcommand\thesubfigure{\roman{subfigure}}
+
+\renewcommand\lstlistingname{Kod}
+\lstset{
+    language=Java,
+    basicstyle=\ttfamily\footnotesize,
+    keywordstyle=\bfseries,
+    commentstyle=\itshape\color{gray},
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    numbersep=8pt,
+    frame=tb,
+    xleftmargin=6mm,
+    columns=fullflexible,
+    keepspaces=true,
+    showstringspaces=false,
+    tabsize=4,
+    captionpos=b,
+    breaklines=true,
+    postbreak=\mbox{\textcolor{gray}{$\hookrightarrow$}\space}
+}
+
+\pagestyle{fancy}
+\fancyhead[L]{
+    \includegraphics[height=12mm]{img/agh-logo.jpg}
+}
+\fancyhead[R]{}
+
+
+\usepackage{tikz}
+\usepackage{adjustbox}
+\setcounter{tocdepth}{1}
+\renewcommand{\baselinestretch}{1.14}
+\renewenvironment{algorytm}[1][htb]
+  {\par\medskip\floatname{algorithm}{}\renewcommand{\thealgorithm}{}
+   \begin{algorithm}[#1]\small%
+  }{\end{algorithm}\par\medskip}
+\usetikzlibrary{petri,arrows.meta,calc,positioning}
+\input{gen/numbers.tex}
+
+\author{Szymon Iwaniuk}
+\title{
+    \includegraphics[height=45mm]{img/agh-logo.jpg}
+    \vspace{10mm}
+    \\
+    Sieci Petriego: własny analizator i badanie własności sieci}
+\date{Teoria Współbieżności 2025/2026, laboratorium 11 \\ 21 grudnia 2026}
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+
+\section{Wstęp}
+\subsection{Treść zadania}
+Laboratorium dotyczy podstawowych własności sieci Petriego: ograniczoności,
+bezpieczeństwa, żywotności, odwracalności, zachowawczości i zakleszczeń.
+Dla każdej sieci mamy wyznaczyć graf osiągalności (pokrycia) oraz własności i niezmienniki P i T.
+\textbf{Rozgrzewka}: maszyna stanów świateł ulicznych (znakowania osiągalne, ograniczoność i bezpieczeństwo,
+żywotność przejść i sieci, zakleszczenia, niezmienniki). \textbf{Zadanie~1}: własna maszyna stanów.
+\textbf{Zadanie~2}: sieć nieodwracalna (wniosek o odwracalności, żywotność i ograniczoność z grafu).
+\textbf{Zadanie~3}: wzajemne wykluczanie dwóch procesów (sens równań P-niezmienników, równanie chroniące sekcję krytyczną).
+\textbf{Zadanie~4}: producent i konsument z ograniczonym buforem (zachowawczość, równanie rozmiaru bufora).
+\textbf{Zadanie~5}: producent i konsument z nieograniczonym buforem (brak pełnego pokrycia miejsc).
+\textbf{Zadanie~6}: sieć z zakleszczeniem (znakowania martwe, właściwości z ,,State Space Analysis'').
+
+\subsection{Opis rozwiązania}
+Karta laboratorium proponuje symulator PIPE2. Zamiast niego napisaliśmy
+\textbf{własny analizator sieci Petriego} w Pythonie (tylko biblioteka standardowa),
+który wykonuje te same analizy co menu \textit{State Space Analysis},
+\textit{Reachability/Coverability Graph} i \textit{Invariant Analysis}:
+buduje graf osiągalności i graf pokrycia z symbolem $\omega$, wyznacza ograniczoność,
+bezpieczeństwo, znakowania martwe, poziomy żywotności przejść, odwracalność
+i zachowawczość oraz liczy minimalne niezmienniki P i T. Narzędzie dodatkowo
+rysuje sieci i grafy w TikZ, więc rysunki w sprawozdaniu pochodzą bezpośrednio
+z analizowanych definicji, a każda liczba w tekście pochodzi z uruchomienia analizatora
+(\texttt{make}).
+
+Dane przepływają od definicji sieci (\texttt{nets.py}) przez rdzeń analizatora (\texttt{petri.py}) i generator rysunków (\texttt{tikz.py}) do plików w \texttt{raport/gen/}, które wczytuje \LaTeX.
+
+W rozdziale~\ref{sec:def} zebraliśmy definicje, w~\ref{sec:alg} algorytmy z pseudokodem,
+a w~\ref{sec:wyniki} wyniki dla siedmiu sieci. Kod źródłowy jest w \texttt{raport.zip} (katalog \texttt{src/}).
+
+\section{Specyfikacja narzędzi i sprzętu}
+Analizator napisano w \texttt{Python 3.14} bez zewnętrznych bibliotek. Sprawozdanie
+złożono programem \texttt{tectonic} z pakietem TikZ. Obliczenia wykonano na komputerze
+z procesorem \texttt{Apple M4 Pro} (\texttt{ARM64}, 14 rdzeni: 10 wydajnościowych i 4 energooszczędne),
+\texttt{48 GB} pamięci zunifikowanej i systemem \texttt{macOS 26.7.3}. Analiza wszystkich siedmiu sieci wraz z generowaniem
+rysunków trwa ułamek sekundy.
+
+\subsection{Metoda i weryfikacja narzędzia}
+Analizator jest deterministyczny (nie używa losowości ani pomiarów czasu, więc każde uruchomienie daje te same pliki), a poprawność wyników
+sprawdzamy w kodzie, żeby błędy kończyły się wyjątkiem: każdy wyznaczony niezmiennik spełnia $y^{T}C=0$
+(P) lub $Cx=0$ (T); w każdym osiągalnym znakowaniu zachodzi $y^{T}M=y^{T}M_0$ dla wszystkich niezmienników P
+(dla sieci nieograniczonych na grafie obciętym, bez znakowań z $\omega$); dla sieci ograniczonych graf pokrycia
+jest identyczny z grafem osiągalności. Wyniki porównujemy też z rozumowaniem ręcznym opisanym przy każdej sieci.
+
+\section{Pojęcia i oznaczenia}
+\label{sec:def}
+Sieć to $N=(P,T,\mathit{Pre},\mathit{Post},M_0)$. Znakowanie $M$ przypisuje miejscom liczby
+znaczników. Przejście $t$ jest \textit{dozwolone} w $M$, gdy $M\ge\mathit{Pre}(\cdot,t)$;
+jego odpalenie daje $M'=M+C(\cdot,t)$, gdzie $C=\mathit{Post}-\mathit{Pre}$ to macierz incydencji.
+Zbiór znakowań osiągalnych z $M_0$ tworzy \textit{graf osiągalności}: węzły to znakowania,
+krawędzie to odpalenia przejść.
+\begin{itemize}\itemsep0pt
+    \item \textbf{$k$-ograniczoność}: w żadnym osiągalnym znakowaniu żadne miejsce nie ma więcej niż $k$ znaczników.
+          \textbf{Bezpieczna} = 1-ograniczona.
+    \item \textbf{Poziomy żywotności przejścia} $t$: L0 -- martwe (nigdy nie jest dozwolone);
+          L1 -- quasi-żywe (dozwolone w pewnym osiągalnym znakowaniu); L2/L3 -- leży na cyklu
+          grafu, czyli może odpalać dowolnie wiele razy (w grafie skończonym L2 i L3 się pokrywają,
+          dlatego podajemy L3); L4 -- żywe: z każdego osiągalnego znakowania da się dojść do znakowania,
+          w którym $t$ jest dozwolone. \textbf{Sieć żywa} to sieć, w której wszystkie przejścia są L4.
+    \item \textbf{Znakowanie martwe} (zakleszczenie): osiągalne znakowanie, w którym nie jest dozwolone żadne przejście.
+    \item \textbf{Odwracalność}: $M_0$ jest osiągalne z każdego osiągalnego znakowania.
+    \item \textbf{P-niezmiennik}: wektor $y\ge0$, $y\ne0$, taki że $y^{T}C=0$. Wtedy
+          $y^{T}M=y^{T}M_0$ w każdym osiągalnym znakowaniu, co daje równanie niezmiennika miejsc.
+    \item \textbf{T-niezmiennik}: wektor $x\ge0$, $x\ne0$, taki że $Cx=0$: liczby odpaleń,
+          które (w pewnej kolejności) odtwarzają znakowanie.
+    \item \textbf{Zachowawczość}: istnieje P-niezmiennik z samymi dodatnimi wagami ($y>0$);
+          \textit{ściśle} zachowawcza, gdy $y=(1,\dots,1)$, czyli liczba znaczników jest stała.
+    \item \textbf{Pokrycie}: miejsce (przejście) jest pokryte, gdy ma dodatnią wagę w pewnym P-niezmienniku
+          (T-niezmienniku). Pokrycie wszystkich miejsc dowodzi ograniczoności sieci.
+\end{itemize}
+Gdy liczba znaczników w miejscu może rosnąć bez granic, graf osiągalności jest nieskończony.
+Wtedy używamy \textit{grafu pokrycia} Karpa-Millera, w którym takie miejsce oznaczamy $\omega$
+(dowolnie wiele znaczników). Obecność $\omega$ w grafie pokrycia jest równoważna nieograniczoności sieci.
+
+\section{Algorytmy}
+\label{sec:alg}
+Znakowania to krotki liczb całkowitych, a $\omega$ jest reprezentowane przez $+\infty$,
+więc zwykłe porównania i dodawanie działają bez zmian. Niezmienniki liczymy na liczbach całkowitych
+(dzielenie przez NWD zamiast ułamków), więc wyniki są dokładne.
+
+\subsection{Graf osiągalności}
+Przeszukanie wszerz od $M_0$. Dla sieci nieograniczonej można narzucić obcięcie
+$M(p)\le K$ dla wskazanych miejsc, co daje skończony fragment grafu (używamy go w rozdziale~\ref{sec:nieogr}).
+
+\begin{algorytm}[!htb]
+\setstretch{1.0}
+\begin{algorithmic}[1]
+    \Procedure{Osiągalność}{$N$, $K$}
+        \State $V \gets \{M_0\}$, \ $E \gets \emptyset$, \ $Q \gets (M_0)$
+        \While{$Q \ne \emptyset$}
+            \State $M \gets$ zdejmij z $Q$
+            \For{$t \in T$ \textbf{takie że} $M \ge \mathit{Pre}(\cdot,t)$}
+                \State $M' \gets M + C(\cdot,t)$
+                \If{$M'$ przekracza obcięcie $K$}
+                    \State \textbf{pomiń} $t$, \ \textbf{kontynuuj} pętlę po $T$
+                \Else
+                    \State $E \gets E \cup \{(M,t,M')\}$
+                    \If{$M' \notin V$}
+                        \State $V \gets V \cup \{M'\}$, \ dodaj $M'$ do $Q$
+                    \EndIf
+                \EndIf
+            \EndFor
+        \EndWhile
+        \State \Return $(V,E)$
+    \EndProcedure
+\end{algorithmic}
+\caption{Budowa grafu osiągalności (BFS)}
+\end{algorytm}
+
+\subsection{Graf pokrycia Karpa-Millera}
+Gdy nowe znakowanie $M'$ pokrywa swojego przodka $A$ w drzewie odkrywania ($M'\ge A$, $M'\ne A$),
+to ciąg odpaleń z $A$ do $M'$ można powtarzać, więc miejsca, w których $M'$ ma więcej znaczników niż $A$,
+dostają $\omega$. Węzły o tym samym znakowaniu są scalane, a algorytm kończy się na mocy lematu Dicksona.
+
+\begin{algorytm}[!htb]
+\setstretch{1.0}
+\begin{algorithmic}[1]
+    \Procedure{Pokrycie}{$N$}
+        \State $V \gets \{M_0\}$, \ $E \gets \emptyset$, \ $Q \gets (M_0)$, \ $\mathit{rodzic}(M_0) \gets \bot$
+        \While{$Q \ne \emptyset$}
+            \State $M \gets$ zdejmij z $Q$
+            \For{$t \in T$ \textbf{takie że} $M \ge \mathit{Pre}(\cdot,t)$}
+                \State $M' \gets M + C(\cdot,t)$
+                \For{$A$ \textbf{na ścieżce} od $M$ do korzenia}
+                    \If{$M' \ge A$ \textbf{i} $M' \ne A$}
+                        \State $M'(p) \gets \omega$ \textbf{dla każdego} $p$, w którym $M'(p) > A(p)$
+                    \EndIf
+                \EndFor
+                \State $E \gets E \cup \{(M,t,M')\}$
+                \If{$M' \notin V$}
+                    \State $V \gets V \cup \{M'\}$, \ $\mathit{rodzic}(M') \gets M$, \ dodaj $M'$ do $Q$
+                \EndIf
+            \EndFor
+        \EndWhile
+        \State \Return $(V,E)$
+    \EndProcedure
+\end{algorithmic}
+\caption{Budowa grafu pokrycia z symbolem $\omega$}
+\end{algorytm}
+
+Przejście jest quasi-żywe (L1) wtedy i tylko wtedy, gdy występuje na krawędzi grafu pokrycia.
+Węzeł bez krawędzi wychodzących odpowiada prawdziwemu znakowaniu martwemu: brak dozwolonego przejścia
+wynika z miejsc bez $\omega$, a te mają stałą wartość.
+
+\subsection{Niezmienniki: algorytm Farkasa}
+Szukamy minimalnych nieujemnych całkowitych rozwiązań $y^{T}A=0$ (dla niezmienników P: $A=C$,
+dla T: $A=C^{T}$). Zaczynamy od macierzy $[A\,|\,I]$ i kolumna po kolumnie eliminujemy $A$:
+zostawiamy wiersze z zerem w kolumnie, a pary wierszy o przeciwnych znakach łączymy tak,
+żeby zero powstało w tej kolumnie. Po ostatniej kolumnie część $I$ zawiera niezmienniki;
+zostawiamy te o minimalnym nośniku.
+
+\begin{algorytm}[!htb]
+\setstretch{1.0}
+\begin{algorithmic}[1]
+    \Procedure{Farkas}{$A \in \mathbb{Z}^{m\times n}$}
+        \State $D \gets [A \,|\, I_m]$
+        \For{$j = 1,\dots,n$}
+            \State $D_0 \gets \{w \in D : w_j = 0\}$
+            \For{\textbf{każda para} $(u,w) \in D\times D$, $u_j > 0$, $w_j < 0$}
+                \State $z \gets (-w_j)\,u + u_j\,w$ \Comment{$z_j = 0$}
+                \State podziel $z$ przez NWD jego współrzędnych, $D_0 \gets D_0 \cup \{z\}$
+            \EndFor
+            \State $D \gets D_0$
+        \EndFor
+        \State $Y \gets \{$część $I$ wierszy $D\}$ bez zer i duplikatów
+        \State \Return $\{y \in Y : \text{nośnik żadnego } y' \in Y \text{ nie zawiera się ściśle w nośniku } y\}$
+    \EndProcedure
+\end{algorithmic}
+\caption{Minimalne niezmienniki P i T}
+\end{algorytm}
+
+Złożoność pesymistyczna jest wykładnicza, co dla tak małych sieci nie ma znaczenia. Wynik jest sprawdzany ($y^{T}C=0$, $Cx=0$).
+
+\subsection{Żywotność przejść}
+Dla grafu skończonego wyznaczamy silnie spójne składowe (SCC, algorytm Tarjana) i składowe
+końcowe, czyli takie, z których nie wychodzi żadna krawędź. Z każdego węzła można dojść do jakiejś
+składowej końcowej, a wewnątrz niej z każdego węzła do każdego. Zatem $t$ jest żywe wtedy i tylko wtedy,
+gdy etykietuje krawędź wewnątrz \emph{każdej} składowej końcowej. Składowa końcowa złożona z jednego
+węzła bez krawędzi to znakowanie martwe, które nie zawiera żadnego przejścia, więc sieć z zakleszczeniem nie jest żywa.
+
+\begin{algorytm}[!htb]
+\setstretch{1.0}
+\begin{algorithmic}[1]
+    \Procedure{Tarjan}{$G=(V,E)$}
+        \State $i \gets 0$, \ $S \gets$ pusty stos, \ $\mathit{scc} \gets \emptyset$
+        \For{$v \in V$ \textbf{takie że} $\mathit{idx}(v)$ nieokreślone}
+            \State \textsc{Odwiedź}($v$)
+        \EndFor
+        \State \Return $\mathit{scc}$
+    \EndProcedure
+    \Procedure{Odwiedź}{$v$}
+        \State $\mathit{idx}(v) \gets \mathit{low}(v) \gets i$, \ $i \gets i+1$, \ połóż $v$ na $S$
+        \For{\textbf{każda} krawędź $(v,t,w) \in E$}
+            \If{$\mathit{idx}(w)$ nieokreślone}
+                \State \textsc{Odwiedź}($w$), \ $\mathit{low}(v) \gets \min(\mathit{low}(v), \mathit{low}(w))$
+            \ElsIf{$w \in S$}
+                \State $\mathit{low}(v) \gets \min(\mathit{low}(v), \mathit{idx}(w))$
+            \EndIf
+        \EndFor
+        \If{$\mathit{low}(v) = \mathit{idx}(v)$}
+            \State zdejmuj $S$ aż do $v$ włącznie i dodaj te węzły jako nową składową do $\mathit{scc}$
+        \EndIf
+    \EndProcedure
+\end{algorithmic}
+\caption{Silnie spójne składowe (Tarjan). W kodzie wersja iteracyjna, żeby nie przekraczać limitu rekursji}
+\end{algorytm}
+
+\begin{algorytm}[!htb]
+\setstretch{1.0}
+\begin{algorithmic}[1]
+    \Procedure{Żywotność}{$G=(V,E)$}
+        \State $\mathit{scc} \gets$ \textsc{Tarjan}($G$), \ $B \gets \{C \in \mathit{scc} : \text{brak krawędzi wychodzących z } C\}$
+        \For{$t \in T$}
+            \If{$t$ nie etykietuje żadnej krawędzi}
+                \State $\mathit{poziom}(t) \gets$ L0
+            \ElsIf{$\forall C \in B$: $t$ etykietuje krawędź wewnątrz $C$}
+                \State $\mathit{poziom}(t) \gets$ L4
+            \ElsIf{$t$ etykietuje krawędź $(u,t,v)$, $u,v$ w tej samej SCC}
+                \State $\mathit{poziom}(t) \gets$ L3
+            \Else
+                \State $\mathit{poziom}(t) \gets$ L1
+            \EndIf
+        \EndFor
+        \State \Return $\mathit{poziom}$
+    \EndProcedure
+\end{algorithmic}
+\caption{Poziomy żywotności z silnie spójnych składowych}
+\end{algorytm}
+
+\subsection{Odwracalność i znakowania martwe}
+\label{sec:odw}
+Sieć ograniczona jest odwracalna, gdy z każdego węzła grafu osiągalności jest ścieżka do $M_0$,
+czyli gdy w grafie odwróconych krawędzi z $M_0$ osiągamy wszystkie węzły. Znakowania martwe to węzły
+bez krawędzi wychodzących; najkrótszą ścieżkę do nich wyznacza BFS po grafie.
+Dla sieci nieograniczonej nie mamy pełnego grafu, więc stosujemy dwa kryteria.
+\emph{Dowód nieodwracalności}: miejsce $p$, którego wiersz $C(p,\cdot)$ jest nieujemny, nigdy nie traci znaczników,
+więc jeśli w pewnym znakowaniu $M(p)>M_0(p)$, to $M_0$ jest nieosiągalne.
+\emph{Sprawdzenie odwracalności i żywotności} wykonujemy na grafie obciętym ($M(p)\le K$ dla miejsc z $\omega$)
+tylko dla znakowań z $M(p)\le K/2$, bo dla nich wszystkie potrzebne ścieżki mieszczą się w obcięciu.
+Wynik takiego sprawdzenia traktujemy jako potwierdzenie, a nie dowód, i uzupełniamy go rozumowaniem strukturalnym.
+
+\begin{algorytm}[!htb]
+\setstretch{1.0}
+\begin{algorithmic}[1]
+    \Procedure{Odwracalność}{$N$, $G$}
+        \If{$G$ jest skończony}
+            \State \Return czy w grafie o odwróconych krawędziach z $M_0$ osiągamy wszystkie węzły
+        \ElsIf{istnieje $p$: $C(p,\cdot)\ge 0$ \textbf{i} $M(p) > M_0(p)$ dla pewnego $M \in V$}
+            \State \Return \texttt{nie} \Comment{dowód: $M_0$ nieosiągalne z $M$}
+        \Else
+            \State \Return \textsc{WeryfikacjaObcięta}($N$, $K$).\textit{odwracalna}
+        \EndIf
+    \EndProcedure
+\end{algorithmic}
+\caption{Sprawdzanie odwracalności}
+\end{algorytm}
+
+\begin{algorytm}[!htb]
+\setstretch{1.0}
+\begin{algorithmic}[1]
+    \Procedure{ŚcieżkaDoMartwego}{$G=(V,E)$}
+        \State $Q \gets (M_0)$, \ $\mathit{rodzic}(M_0) \gets \bot$
+        \While{$Q \ne \emptyset$}
+            \State $v \gets$ zdejmij z $Q$
+            \If{z $v$ nie wychodzi żadna krawędź}
+                \State $\sigma \gets \varepsilon$
+                \While{$\mathit{rodzic}(v) \ne \bot$}
+                    \State $(u,t) \gets \mathit{rodzic}(v)$, \ $\sigma \gets t\,\sigma$, \ $v \gets u$
+                \EndWhile
+                \State \Return $\sigma$ \Comment{najkrótszy ciąg odpaleń do znakowania martwego}
+            \EndIf
+            \For{\textbf{każda} krawędź $(v,t,w) \in E$ \textbf{taka że} $w$ jeszcze nieodwiedzone}
+                \State $\mathit{rodzic}(w) \gets (v,t)$, \ dodaj $w$ do $Q$
+            \EndFor
+        \EndWhile
+        \State \Return brak \Comment{sieć nie ma znakowań martwych}
+    \EndProcedure
+\end{algorithmic}
+\caption{Najkrótsza ścieżka do znakowania martwego (BFS z odtworzeniem ścieżki)}
+\end{algorytm}
+
+\begin{algorytm}[!htb]
+\setstretch{1.0}
+\begin{algorithmic}[1]
+    \Procedure{WeryfikacjaObcięta}{$N$, $K$}
+        \State $G_K \gets$ \textsc{Osiągalność}($N$, $M(p) \le K$ dla miejsc $p$ z $\omega$ w grafie pokrycia)
+        \State $W \gets \{M \in G_K : M(p) \le K/2 \text{ dla miejsc } p \text{ z } \omega\}$
+        \For{$t \in T$}
+            \State $\textit{żywe}(t) \gets \forall M \in W\ \exists M' \text{ osiągalne z } M \text{ w } G_K$: $t$ dozwolone w $M'$
+        \EndFor
+        \State $\mathit{odwracalna} \gets \forall M \in W$: $M_0$ osiągalne z $M$ w $G_K$
+        \State \Return $(\textit{żywe}, \mathit{odwracalna})$
+    \EndProcedure
+\end{algorithmic}
+\caption{Sprawdzenie żywotności i odwracalności sieci nieograniczonej na grafie obciętym ($K=8$ w obu sieciach)}
+\end{algorytm}
+
+\section{Wyniki}
+\label{sec:wyniki}
+W każdej tabeli własności: \textit{Węzły} to liczba znakowań w grafie osiągalności (dla sieci
+nieograniczonych w grafie pokrycia), a \textit{L$n$} to poziomy żywotności z rozdziału~\ref{sec:def}.
+Gruby obrys węzła na grafie oznacza $M_0$, a czerwone wypełnienie znakowanie martwe.
+Indeksy $P_i$ i $T_j$ odpowiadają kolejności w wektorze znakowania. Własności dwóch maszyn stanów (rozgrzewka i zadanie 1) podajemy w tekście i w tabeli zbiorczej~\ref{tab:zbiorcza}, a dla pozostałych sieci także w osobnych tabelach.
+
+\subsection{Rozgrzewka: światła uliczne}
+Sieć (rys.~\ref{fig:swiatla}) jest maszyną stanów: miejsca $P_0$, $P_1$, $P_2$ to światła
+zielone, żółte i czerwone, a pojedynczy znacznik wskazuje bieżący stan. Każde z przejść $T_0$, $T_1$, $T_2$ ma jedno
+wejście i jedno wyjście.
+
+\begin{figure}[!htb]
+    \centering
+    \begin{subfigure}{0.4\linewidth}\centering\input{gen/swiatla_net.tex}\subcaption{sieć, $M_0=(1,0,0)$}\end{subfigure}
+    \begin{subfigure}{0.58\linewidth}\centering\input{gen/swiatla_graph.tex}\subcaption{graf osiągalności}\end{subfigure}
+    \caption{Maszyna stanów świateł ulicznych}
+    \label{fig:swiatla}
+\end{figure}
+
+\noindent\textbf{Znakowania osiągalne.} Graf ma \nSwiatlaStany{} węzły: $(1,0,0)$, $(0,1,0)$, $(0,0,1)$.
+W każdym jest dokładnie jeden znacznik, więc maksymalna liczba znaczników w miejscu to $\nSwiatlaK$:
+sieć jest 1-ograniczona, a zatem bezpieczna.
+
+\noindent\textbf{Żywotność.} Każde przejście etykietuje jedną z \nSwiatlaKraw{} krawędzi, więc żadne nie jest martwe.
+W jednym znakowaniu dozwolone jest tylko jedno przejście, więc nie da się wykonać dowolnego przejścia
+\emph{od razu}. Wystarczy jednak odczekać: graf jest jednym cyklem, więc z każdego węzła po co najwyżej dwóch
+odpaleniach dochodzimy do dowolnego przejścia. Wszystkie przejścia są więc L4 i sieć jest żywa.
+Zakleszczenia nie ma, bo z każdego węzła wychodzi krawędź.
+
+\input{gen/swiatla_inv.tex}
+Jedyny T-niezmiennik mówi, że żeby wrócić do $M_0$, trzeba odpalić każde przejście dokładnie raz
+(kolejności nie podaje). Taki ciąg istnieje (cykl w grafie), więc sieć jest odwracalna.
+Jedyny P-niezmiennik pokrywa wszystkie miejsca i jest równy 1: liczba znaczników jest stała, sieć jest
+zachowawcza (także ściśle), a pokrycie wszystkich miejsc potwierdza ograniczoność.
+
+\subsection{Zadanie 1: własna maszyna stanów, cykl życia procesu}
+Modelujemy cykl życia procesu w systemie operacyjnym (rys.~\ref{fig:proces}): proces jest \textit{nowy} ($P_0$),
+po przyjęciu \textit{gotowy} ($P_1$), po przydziale procesora \textit{działający} ($P_2$). Ze stanu \textit{działający} proces może zostać wywłaszczony i wrócić do stanu \textit{gotowy} ($T_2$), zablokować się na operacji wejścia-wyjścia ($T_3$, stan \textit{oczekujący}
+$P_3$, powrót przez $T_4$) albo zakończyć się ($T_5$, stan $P_4$). Przejście $T_6$ (recykling) zwalnia
+wpis w tablicy procesów, co zamyka cykl i pozwala na kolejne uruchomienie.
+
+\begin{figure}[!htb]
+    \centering
+    \begin{subfigure}{\linewidth}\centering\input{gen/proces_net.tex}\subcaption{sieć, jeden znacznik w miejscu $P_0$}\end{subfigure}\\[2mm]
+    \begin{subfigure}{\linewidth}\centering\begin{adjustbox}{max width=\linewidth}\input{gen/proces_graph.tex}\end{adjustbox}\subcaption{graf osiągalności}\end{subfigure}
+    \caption{Własna maszyna stanów: cykl życia procesu}
+    \label{fig:proces}
+\end{figure}
+
+\noindent Graf ma \nProcesStany{} węzłów i \nProcesKraw{} krawędzi: tyle, ile przejść, bo przy jednym znaczniku
+każde przejście jest dozwolone w dokładnie jednym znakowaniu. Sieć jest bezpieczna ($k=\nProcesK$), bez znakowań martwych
+(\nProcesMartwe), żywa i odwracalna: graf jest silnie spójny. Gdyby nie $T_6$, stan $P_4$ byłby zakleszczeniem;
+w tej postaci proces zawsze może zacząć od nowa. Jedyny P-niezmiennik ma wagi 1 i pokrywa wszystkie miejsca, więc sieć jest ograniczona i ściśle zachowawcza.
+
+\input{gen/proces_inv.tex}
+P-niezmiennik jest jeden (suma znaczników równa 1: proces jest zawsze w dokładnie jednym stanie).
+T-niezmienników jest \nProcesTinv{} i odpowiadają one dokładnie prostym cyklom grafu: kwant czasu
+($T_1,T_2$: przydział i wywłaszczenie), operacja wejścia-wyjścia ($T_1,T_3,T_4$) oraz pełne życie
+procesu ($T_0,T_1,T_5,T_6$). Każde przejście należy do jakiegoś T-niezmiennika, więc sieć jest pokryta
+dodatnimi T-niezmiennikami.
+
+\subsection{Zadanie 2: sieć nieodwracalna}
+Sieć (rys.~\ref{fig:nieodw}) ma pierścień $P_0\to T_0\to P_1\to T_1\to P_2\to T_2\to P_0$
+z jednym znacznikiem oraz miejsce $P_3$. Przejście $T_0$ tylko \emph{odczytuje} $P_3$ (łuk w obie strony),
+a $T_1$ dokłada tam znacznik przy każdym obrocie pierścienia.
+
+\begin{figure}[!htb]
+    \centering
+    \begin{subfigure}{\linewidth}\centering\input{gen/nieodwracalna_net.tex}\subcaption{sieć, $M_0=(0,1,0,1)$}\end{subfigure}\\[2mm]
+    \begin{subfigure}{\linewidth}\centering\begin{adjustbox}{max width=\linewidth}\input{gen/nieodwracalna_graph.tex}\end{adjustbox}\subcaption{graf pokrycia}\end{subfigure}
+    \caption{Sieć nieodwracalna z zadania 2}
+    \label{fig:nieodw}
+\end{figure}
+
+\begin{table}[!htb]
+    \centering\small\renewcommand{\baselinestretch}{1}
+    \input{gen/nieodwracalna_props.tex}
+    \caption{Własności sieci z zadania 2}
+    \label{tab:nieodw}
+\end{table}
+
+\input{gen/nieodwracalna_inv.tex}
+Układ $Cx=0$ nie ma nietrywialnego nieujemnego rozwiązania. Z wiersza $P_3$ dostajemy $x_1=0$
+(tylko $T_1$ zmienia $P_3$), z wiersza $P_1$ wtedy $x_0=0$, z wiersza $P_2$ wtedy $x_2=0$.
+Gdyby sieć była odwracalna, to po odpaleniu dozwolonego w $M_0$ przejścia $T_1$ dałoby się wrócić do $M_0$,
+a wektor liczby odpaleń takiego ciągu byłby niezerowym T-niezmiennikiem. Skoro go nie ma, sieć jest nieodwracalna.
+Widać to wprost: $P_3$ nigdy nie traci znaczników, a po pierwszym obrocie ma ich $\nNieodwSwiadekWart$ zamiast jednego,
+więc $M_0$ staje się nieosiągalne (kryterium z rozdziału~\ref{sec:odw}: $M(\nNieodwSwiadekMiejsce)>M_0(\nNieodwSwiadekMiejsce)$).
+
+\noindent\textbf{Graf pokrycia.} Graf ma \nNieodwStany{} węzłów. Po jednym obrocie pierścienia dochodzimy do $S_2=(1,0,0,2)$,
+potem $T_0$ daje $(0,1,0,2)$, które pokrywa $M_0=(0,1,0,1)$ i różni się w $P_3$. Algorytm Karpa-Millera
+wstawia więc $\omega$ i dostajemy $S_3=(0,1,0,\omega)$. Obecność $\omega$ oznacza, że sieć jest \textbf{nieograniczona}:
+$P_3$ może mieć dowolnie wiele znaczników.
+
+\noindent\textbf{Żywotność.} Każde przejście jest na krawędzi grafu pokrycia, więc jest quasi-żywe. Sieć jest też żywa:
+$P_0+P_1+P_2=1$ (jedyny P-niezmiennik) mówi, że znacznik krąży po pierścieniu, a $P_3$ ma stale co najmniej
+jeden znacznik, więc $T_0$ jest dozwolone, gdy znacznik dojdzie do $P_0$. Sprawdzenie na grafie obciętym (rozdział~\ref{sec:odw},
+$K=\nNieodwObcK$, \nNieodwObcStany{} znakowań, dla \nNieodwObcWewn{} znakowań z $M(P_3)\le\nNieodwObcWewnK$) potwierdza,
+że z każdego z nich osiągalne są wszystkie przejścia. Mamy więc sieć żywą, nieograniczoną i nieodwracalną.
+Pokrycie miejsc niezmiennikami jest niepełne ($P_3$ nie jest pokryte), więc niezmienniki nie dają tu wniosku o ograniczoności.
+
+\subsection{Zadanie 3: wzajemne wykluczanie dwóch procesów}
+Procesy $A$ i $B$ współdzielą zasób chroniony semaforem binarnym (rys.~\ref{fig:mutex}). Każdy proces ma trzy stany:
+\textit{lokalnie} ($P_0$, $P_3$), \textit{czeka} ($P_1$, $P_4$) i \textit{sekcja krytyczna} ($P_2$, $P_5$).
+Wejście do sekcji ($T_1$, $T_4$) wymaga znacznika w miejscu $P_6$ (muteks), a wyjście ($T_2$, $T_5$) go zwraca.
+
+\begin{figure}[!htb]
+    \centering
+    \begin{subfigure}{\linewidth}\centering\input{gen/wykluczanie_net.tex}\subcaption{sieć, $M_0=(1,0,0,1,0,0,1)$}\end{subfigure}\\[2mm]
+    \begin{subfigure}{\linewidth}\centering\begin{adjustbox}{max width=\linewidth}\input{gen/wykluczanie_graph.tex}\end{adjustbox}\subcaption{graf osiągalności}\end{subfigure}
+    \caption{Wzajemne wykluczanie dwóch procesów (semafor)}
+    \label{fig:mutex}
+\end{figure}
+
+\begin{table}[!htb]
+    \centering\small\renewcommand{\baselinestretch}{1}
+    \input{gen/wykluczanie_props.tex}
+    \caption{Własności sieci wzajemnego wykluczania}
+    \label{tab:mutex}
+\end{table}
+
+\input{gen/wykluczanie_inv.tex}
+Równania mają następujący sens. Dwa z nich (po jednym na proces), $M(P_0)+M(P_1)+M(P_2)=1$ i $M(P_3)+M(P_4)+M(P_5)=1$,
+mówią, że proces jest zawsze w dokładnie jednym ze swoich trzech stanów.
+Trzecie, $M(P_2)+M(P_5)+M(P_6)=1$, łączy obie sekcje krytyczne z semaforem i to \textbf{ono pokazuje ochronę sekcji krytycznej}:
+suma jest stała i równa 1, więc $M(P_2)+M(P_5)\le 1$, czyli oba procesy nie mogą jednocześnie znajdować się w sekcji.
+Gdy któryś jest w sekcji, to $M(P_6)=0$. Zgadza się to z grafem: \nWykluczStany{} znakowań to $3\times3-1$ par stanów,
+brakuje tylko pary (sekcja, sekcja). Sieć jest bezpieczna ($k=\nWykluczK$), bez zakleszczeń, żywa i odwracalna.
+
+\noindent\textbf{Zachowawczość.} Suma wszystkich trzech niezmienników daje wagi $(1,1,2,1,1,2,1)$, wszystkie dodatnie,
+więc sieć jest zachowawcza, ale nie ściśle: $T_1$ zużywa dwa znaczniki ($P_1$ i $P_6$), a produkuje jeden ($P_2$).
+Dwa T-niezmienniki to pełne cykle każdego z procesów, niezależne od siebie.
+
+\noindent\textbf{Uwaga o sprawiedliwości.} Żywotność L4 nie oznacza sprawiedliwości. W grafie jest cykl
+$S_2\to S_4\to S_6\to S_2$, w którym proces $A$ wchodzi do sekcji w kółko, a $B$ cały czas czeka
+(w $S_4$ oba przejścia $T_1$ i $T_4$ są dozwolone, a cykl wybiera zawsze $T_1$). Sam semafor gwarantuje
+wykluczanie, ale nie kolejność dostępu.
+
+\subsection{Zadanie 4: producent i konsument z ograniczonym buforem}
+Bufor o pojemności 3 reprezentują dwa miejsca komplementarne (rys.~\ref{fig:bounded}): $P_4$ (zajęte pozycje)
+i $P_5$ (wolne pozycje, $M_0(P_5)=3$). Producent ($P_0$ -- wytwarza, $P_1$ -- gotowy do wstawienia)
+wstawia element przejściem $T_1$, które zabiera znacznik z $P_5$ i dodaje do $P_4$. Konsument
+($P_2$ -- gotowy, $P_3$ -- przetwarza) pobiera przejściem $T_2$, które robi odwrotnie.
+
+\begin{figure}[!htb]
+    \centering
+    \begin{subfigure}{\linewidth}\centering\input{gen/ograniczony_net.tex}\subcaption{sieć, $M_0=(1,0,1,0,0,3)$}\end{subfigure}\\[2mm]
+    \begin{subfigure}{\linewidth}\centering\begin{adjustbox}{max width=\linewidth}\input{gen/ograniczony_graph.tex}\end{adjustbox}\subcaption{graf osiągalności (górny wiersz: producent w $P_0$, dolny: w $P_1$)}\end{subfigure}
+    \caption{Producent i konsument z buforem o pojemności 3}
+    \label{fig:bounded}
+\end{figure}
+
+\begin{table}[!htb]
+    \centering\small\renewcommand{\baselinestretch}{1}
+    \input{gen/ograniczony_props.tex}
+    \caption{Własności sieci z ograniczonym buforem}
+    \label{tab:bounded}
+\end{table}
+
+\input{gen/ograniczony_inv.tex}
+Równania $M(P_0)+M(P_1)=1$ i $M(P_2)+M(P_3)=1$ opisują stan producenta i konsumenta (każdy jest zawsze w jednym z dwóch stanów).
+\textbf{O rozmiarze bufora mówi równanie $M(P_4)+M(P_5)=3$}: zajęte plus wolne pozycje dają stałą
+pojemność, a $M(P_4)$ to bieżące zapełnienie. Wszystkie miejsca są pokryte, więc sieć jest ograniczona,
+a ponieważ wagi niezmienników są równe 1, jest ściśle zachowawcza: łączna liczba znaczników wynosi
+$1+1+3=5$ w każdym znakowaniu. Graf ma $\nOgranStany=2\cdot2\cdot4$ węzłów: producent i konsument
+są w jednym z dwóch stanów, a bufor ma od 0 do 3 elementów, wszystkie kombinacje są osiągalne.
+Maksimum $k=\nOgranK$ nie jest równe 1, więc sieć nie jest bezpieczna (bufor może mieć kilka elementów).
+Jedyny T-niezmiennik $(1,1,1,1)$ opisuje drogę jednego elementu przez cały system:
+produkcja, wstawienie, pobranie, konsumpcja.
+
+\subsection{Zadanie 5: producent i konsument z nieograniczonym buforem}
+\label{sec:nieogr}
+W tej wersji (rys.~\ref{fig:unb}) bufor to jedno miejsce $P_2$, do którego $T_1$ dokłada znacznik
+(nic go nie ogranicza), a $T_2$ pobiera.
+
+\begin{figure}[!htb]
+    \centering
+    \begin{subfigure}{\linewidth}\centering\input{gen/nieograniczony_net.tex}\subcaption{sieć, $M_0=(1,0,0,1,0)$}\end{subfigure}\\[2mm]
+    \begin{subfigure}{\linewidth}\centering\begin{adjustbox}{max width=\linewidth}\input{gen/nieograniczony_graph.tex}\end{adjustbox}\subcaption{graf pokrycia}\end{subfigure}
+    \caption{Producent i konsument z nieograniczonym buforem}
+    \label{fig:unb}
+\end{figure}
+
+\begin{table}[!htb]
+    \centering\small\renewcommand{\baselinestretch}{1}
+    \input{gen/nieograniczony_props.tex}
+    \caption{Własności sieci z nieograniczonym buforem}
+    \label{tab:unb}
+\end{table}
+
+\input{gen/nieograniczony_inv.tex}
+Miejsce $P_2$ (bufor) \textbf{nie występuje w żadnym P-niezmienniku}, więc miejsca nie są w pełni pokryte.
+Wynika to z samej struktury: dla $y^{T}C=0$ przejście $T_0$ wymusza $y_{P_0}=y_{P_1}$, przejście $T_1$
+wymusza $y_{P_1}=y_{P_0}+y_{P_2}$, więc $y_{P_2}=0$. W wersji z ograniczonym buforem
+brakującą równość dawało miejsce komplementarne $P_5$ (wolne pozycje), tutaj nic nie ogranicza
+liczby znaczników w $P_2$. Jedyny T-niezmiennik $(1,1,1,1)$ pokrywa wszystkie przejścia,
+a mimo to sieć jest nieograniczona: pokrycie przez T-niezmienniki jest warunkiem koniecznym dla sieci ograniczonej
+i żywej, ale nie wystarczającym.
+
+\noindent\textbf{Graf pokrycia.} Z $S_1=(0,1,0,1,0)$ przejście $T_1$ daje $(1,0,1,1,0)$, które pokrywa $M_0$
+i ma więcej znaczników w $P_2$. Powstaje $S_2=(1,0,\omega,1,0)$ i graf pokrycia ma tylko \nNieogranStany{}
+węzłów i \nNieogranKraw{} krawędzi, w tym cztery węzły z $\omega$ (po jednym na kombinację stanów producenta i konsumenta).
+Graf osiągalności jest natomiast nieskończony. Obcięcie bufora do $K$ znaczników daje skończone fragmenty
+o liczbie znakowań $4(K+1)$: \nBufAStany{} dla $K=\nBufAK$, \nBufBStany{} dla $K=\nBufBK$, \nBufCStany{} dla $K=\nBufCK$ i \nBufDStany{} dla $K=\nBufDK$ (odpowiednio \nBufAKraw, \nBufBKraw, \nBufCKraw{} i \nBufDKraw{} krawędzi).
+Pełnego grafu osiągalności nie da się zbudować (jest nieskończony), a graf pokrycia daje wniosek od razu.
+Nie ma znakowań martwych.
+
+\noindent\textbf{Żywotność i odwracalność.} Z dowolnego osiągalnego znakowania $M$ producent i konsument działają niezależnie:
+$T_0$ wymaga tylko znacznika w $P_0$, a $T_1$ tylko w $P_1$ (nie sprawdzają bufora), więc producent może odpalać $T_0,T_1$ bez końca.
+Po każdym $T_1$ w $P_2$ przybywa znacznik, a konsument po $T_3$ wraca do $P_3$, więc $T_2$ jest dozwolone. Każde przejście jest zatem L4. Aby wrócić do $M_0$, wystarczy odpalić $T_1$, jeśli producent jest w $P_1$
+(wraca do $P_0$), $T_3$, jeśli konsument jest w $P_4$, a potem na przemian $T_2,T_3$: każda para zmniejsza $M(P_2)$ o 1,
+aż bufor będzie pusty i dostaniemy $M_0$. Graf obcięty ($K=\nNieogranObcK$, \nNieogranObcWewn{} znakowań wewnętrznych,
+rozdział~\ref{sec:odw}) to potwierdza.
+
+
+
+\subsection{Zadanie 6: sieć z zakleszczeniem}
+Sieć z karty laboratorium (rys.~\ref{fig:dead}) opisuje dwa procesy, z których każdy wybiera jedną z dwóch
+ścieżek. Lewy proces startuje w $P_0$ i wybiera $T_0$ (do $P_1$) albo $T_1$ (do $P_3$), prawy startuje
+w $P_5$ i wybiera $T_3$ (do $P_2$) albo $T_4$ (do $P_4$). Przejście $T_2$ potrzebuje znaczników z $P_1$ i $P_2$,
+a $T_5$ z $P_3$ i $P_4$; po ich wykonaniu oba procesy wracają do stanu początkowego.
+
+\begin{figure}[!htb]
+    \centering
+    \begin{subfigure}{\linewidth}\centering\input{gen/zakleszczenie_net.tex}\subcaption{sieć, $M_0=(1,0,0,0,0,1)$}\end{subfigure}\\[2mm]
+    \begin{subfigure}{\linewidth}\centering\begin{adjustbox}{max width=\linewidth}\input{gen/zakleszczenie_graph.tex}\end{adjustbox}\subcaption{graf osiągalności}\end{subfigure}
+    \caption{Sieć z zakleszczeniem}
+    \label{fig:dead}
+\end{figure}
+
+\begin{table}[!htb]
+    \centering\small\renewcommand{\baselinestretch}{1}
+    \input{gen/zakleszczenie_props.tex}
+    \caption{Własności sieci z zakleszczeniem}
+    \label{tab:dead}
+\end{table}
+
+\noindent\textbf{Znakowania martwe.} Graf ma \nZaklStany{} węzłów i \nZaklKraw{} krawędzi, a bez krawędzi wychodzących
+są dokładnie \nZaklMartwe{} węzły: $S_6=(0,1,0,0,1,0)$ i $S_7=(0,0,1,1,0,0)$ (czerwone). W $S_6$ lewy proces czeka w $P_1$
+na znacznik z $P_2$, a prawy w $P_4$ na znacznik z $P_3$, więc ani $T_2$, ani $T_5$ nie jest dozwolone.
+$S_7$ jest symetryczny. Zakleszczenie powstaje, gdy procesy wybiorą niezgodne ścieżki. Najkrótszy ciąg
+odpaleń prowadzący do zakleszczenia ma długość \nZaklSciezkaDl{}: $\nZaklSciezka$.
+
+\noindent\textbf{Własności.} Sieć jest ograniczona i bezpieczna ($k=\nZaklK$), ale nie jest żywa:
+wszystkie przejścia są L3 (każde leży na cyklu), a żadne nie jest L4, bo ze znakowań martwych nic się nie odpala.
+Sieć jest nieodwracalna, bo z $S_6$ i $S_7$ nie ma powrotu do $M_0$.
+
+\input{gen/zakleszczenie_inv.tex}
+P-niezmienniki opisują stan każdego z dwóch procesów i pokrywają wszystkie miejsca (ograniczoność, ścisła zachowawczość).
+T-niezmienniki $(T_0,T_2,T_3)$ i $(T_1,T_4,T_5)$ to cykle bez zakleszczenia: obejmują zgodne wybory.
+Zakleszczenia powstają przy mieszanych wyborach $T_0,T_4$ oraz $T_1,T_3$, które nie należą do żadnego T-niezmiennika.
+
+\subsection{Zestawienie}
+Tabela~\ref{tab:zbiorcza} zbiera wyniki (bezp. -- bezpieczna, odwr. -- odwracalna, zach. -- zachowawcza, niezm. P/T -- liczba minimalnych niezmienników P i T). Gwiazdka przy liczbie węzłów oznacza graf pokrycia.
+
+\begin{table}[!htb]
+    \centering\small\renewcommand{\baselinestretch}{1}
+    \input{gen/zbiorcza.tex}
+    \caption{Zestawienie własności wszystkich analizowanych sieci}
+    \label{tab:zbiorcza}
+\end{table}
+
+\section{Wnioski}
+\begin{itemize}\itemsep0pt
+    \item Własności sieci wynikają z grafu (ograniczoność, bezpieczeństwo, zakleszczenia, odwracalność, żywotność),
+          a niezmienniki dają równania strukturalne, które tłumaczą \emph{dlaczego} tak jest: równanie
+          $M(P_2)+M(P_5)+M(P_6)=1$ gwarantuje wzajemne wykluczanie, a $M(P_4)+M(P_5)=3$ pojemność bufora.
+    \item Pokrycie miejsc P-niezmiennikami dowodzi ograniczoności bez budowy grafu (światła, zad. 1, 3, 4, 6),
+          a jego brak (zad. 2 i 5) jest sygnałem nieograniczoności, ale dopiero graf pokrycia z $\omega$ go potwierdza.
+    \item Istnienie T-niezmienników nie wystarcza do ograniczoności ani odwracalności: sieć z zadania 5
+          ma pełne pokrycie T, a jest nieograniczona, natomiast brak T-niezmienników (zad. 2, gdzie $M_0$ nie jest martwe) dowodzi nieodwracalności.
+    \item Żywotność (L4) i brak zakleszczeń nie oznaczają sprawiedliwości: w sieci wzajemnego wykluczania istnieje
+          nieskończone wykonanie, w którym jeden proces nigdy nie wchodzi do sekcji.
+    \item Przejście leżące na cyklu (L3) nie jest jeszcze żywe: sieć z zakleszczeniem ma wszystkie przejścia L3,
+          a mimo to nie jest żywa, bo istnieją \nZaklMartwe{} znakowania martwe.
+    \item Własny analizator jest dokładny dla sieci ograniczonych, a dla nieograniczonych żywotność i odwracalność sprawdza
+          na grafie obciętym (uzupełniamy to rozumowaniem). Graf pokrycia zastępuje nieskończony graf osiągalności grafem o \nNieogranStany{} węzłach.
+\end{itemize}
+
+\begin{thebibliography}{9}
+    \bibitem{murata} T. Murata: \textit{Petri nets: Properties, analysis and applications}, Proceedings of the IEEE 77(4), 1989, s.~541--580.
+    \bibitem{km} R. M. Karp, R. E. Miller: \textit{Parallel program schemata}, Journal of Computer and System Sciences 3(2), 1969, s.~147--195.
+    \bibitem{ms} J. Martínez, M. Silva: \textit{A simple and fast algorithm to obtain all invariants of a generalised Petri net}, Informatik-Fachberichte 52, Springer, 1982, s.~301--310.
+    \bibitem{tarjan} R. E. Tarjan: \textit{Depth-first search and linear graph algorithms}, SIAM Journal on Computing 1(2), 1972, s.~146--160.
+    \bibitem{pipe} PIPE2, Platform Independent Petri net Editor. \url{http://pipe2.sourceforge.net/}
+    \bibitem{agh} \url{http://home.agh.edu.pl/~funika/tw/lab-petri/}
+\end{thebibliography}
+
+\end{document}

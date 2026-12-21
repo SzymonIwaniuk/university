@@ -1,0 +1,629 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[
+    a4paper,
+    left=15mm,
+    right=15mm,
+    top=30mm,
+    bottom=25mm,
+    headheight=25mm
+]{geometry}
+\usepackage{graphicx}
+\usepackage{polski}
+\usepackage[utf8]{inputenc}
+\usepackage{enumerate}
+\usepackage{comment}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+\usepackage{indentfirst}
+\usepackage{multirow}
+\usepackage{multicol}
+\usepackage{float}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{wrapfig}
+\usepackage{layout}
+\usepackage{textcomp}
+\usepackage[center]{caption}
+\usepackage{subcaption}
+\usepackage{siunitx}
+\usepackage[mathscr]{euscript}
+\usepackage{xcolor,colortbl}
+\usepackage{setspace}
+\usepackage{algorithm}
+\usepackage[rightComments=false]{algpseudocodex}
+\usepackage{listings}
+\usepackage{amsthm}
+\usepackage{needspace}
+
+% no lone first/last lines of a paragraph on a page
+\widowpenalty=10000
+\clubpenalty=10000
+\displaywidowpenalty=10000
+
+\sisetup{output-exponent-marker=\ensuremath{\mathrm{e}}, output-decimal-marker={,}}
+\algrenewcommand\algorithmicprocedure{\textbf{Procedura}}
+\algrenewcommand\algorithmicfor{\textbf{Dla}}
+\algrenewcommand\algorithmicdo{\textbf{powtarzaj}}
+\algrenewcommand\algorithmicwhile{\textbf{Dopóki}}
+\algrenewcommand\algorithmicloop{\textbf{Powtarzaj}}
+\algrenewcommand\algorithmicif{\textbf{Jeżeli}}
+\algrenewcommand\algorithmicelse{\textbf{Inaczej}}
+\algrenewcommand\algorithmicthen{\textbf{wykonaj}}
+\algrenewcommand\algorithmicend{\textbf{Koniec}}
+\algrenewcommand\algorithmicreturn{\textbf{zwróć}}
+
+\newenvironment{algorytm}[1][htb]
+  {\par\bigskip\floatname{algorithm}{}\renewcommand{\thealgorithm}{}
+   \begin{algorithm}[#1]%
+  }{\end{algorithm}\par\bigskip}
+
+\renewcommand{\baselinestretch}{1.18}
+\renewcommand\thesubfigure{\roman{subfigure}}
+
+\renewcommand\lstlistingname{Kod}
+\lstset{
+    language=Python,
+    basicstyle=\ttfamily\footnotesize,
+    keywordstyle=\bfseries,
+    commentstyle=\itshape\color{gray},
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    numbersep=8pt,
+    frame=tb,
+    xleftmargin=6mm,
+    columns=fullflexible,
+    keepspaces=true,
+    showstringspaces=false,
+    tabsize=4,
+    captionpos=b,
+    breaklines=true,
+    postbreak=\mbox{\textcolor{gray}{$\hookrightarrow$}\space}
+}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage{booktabs}
+
+\usepackage{fvextra}
+\fvset{fontsize=\scriptsize, frame=single, breaklines=true, breakanywhere=true}
+% listing z pliku: \wyjscie[opcje]{etykieta}{plik}{podpis}
+\newcommand{\wyjscie}[4][]{\par\medskip\captionof{lstlisting}{#4}\label{#2}\nopagebreak\VerbatimInput[#1]{#3}\medskip}
+
+\newcommand{\stos}[1]{\texttt{#1}}
+\newcommand{\pust}{$\varnothing$}
+\newcommand{\Dd}{\textbf{D}}
+\newcommand{\Ii}{I}
+\tikzset{
+  v/.style={circle,draw,minimum size=7mm,inner sep=0pt},
+  e/.style={-{Stealth[length=2mm]},shorten >=0.3pt}
+}
+
+\pagestyle{fancy}
+\fancyhead[L]{
+    \includegraphics[height=12mm]{img/agh-logo.jpg}
+}
+\fancyhead[R]{}
+
+\author{Szymon Iwaniuk}
+\title{
+    \includegraphics[height=45mm]{img/agh-logo.jpg}
+    \vspace{10mm}
+    \\
+    Teoria śladów}
+\date{Teoria Współbieżności 2025/2026, laboratorium 10 \\ 18 grudnia 2026}
+
+\begin{document}
+
+\maketitle
+\setcounter{tocdepth}{2}
+\tableofcontents
+\pagebreak
+
+\section{Wstęp}
+\subsection{Treść zadania}
+Treść zadań podano na stronach laboratorium~\cite{lab1,lab2}.
+\textbf{Część I (ręcznie).} Dane są zmienne $\{x, y, z\}$ (zadanie 1) oraz $\{x, y, z, w, v\}$ (zadanie 2) i akcje (transakcje) zmieniające ich wartości.
+Akcja zmieniająca zmienną nie może być wykonana współbieżnie z akcją, która tę samą zmienną
+odczytuje lub zmienia. Dwie akcje są więc \emph{zależne}, gdy operują na wspólnej zmiennej i co najmniej
+jedna z nich ją zmienia. Dla dwóch zestawów akcji należy wyznaczyć relacje zależności $D$ i niezależności $I$,
+ślad $[w]$ (zadanie 1), postać normalną Foaty $\mathrm{FNF}([w])$ oraz zminimalizowany graf zależności Diekerta.
+
+\begin{itemize}
+    \item Zadanie 1: $(a)\ x := x + y$, $(b)\ y := y + 2z$, $(c)\ x := 3x + z$, $(d)\ z := y - z$;
+          słowo $w = baadcb$.
+    \item Zadanie 2: $(a)\ x := y + z$, $(b)\ y := x + w + y$, $(c)\ x := x + y + v$, $(d)\ w := v + z$,
+          $(e)\ v := x + v + w$, $(f)\ z := y + z + v$; słowo $u = acdcfbbe$.
+\end{itemize}
+
+\textbf{Część II (program).} Program ma przyjmować alfabet $A$, relację niezależności $I$ i słowo $w$ oraz
+wyznaczać: relację $D$, ślad $[w]$, postać normalną Foaty (algorytm ze stosami z pracy Diekerta i Métiviera~\cite{dm}),
+graf zależności słowa $w$ oraz postać normalną Foaty odczytaną z tego grafu.
+Wyniki mają zostać porównane z częścią I.
+
+\subsection{Oznaczenia}
+$D = (A \times A) \setminus I$ jest zwrotna i symetryczna; $I$ jest symetryczna i rozłączna z przekątną.
+\emph{Ślad} $[w]$ to klasa abstrakcji słowa $w$ względem najmniejszej kongruencji zawierającej
+$ab \sim ba$ dla $(a,b) \in I$; słowa śladu powstają z $w$ przez zamiany sąsiednich liter niezależnych.
+\emph{Postać normalna Foaty}~\cite{cf} to ciąg warstw $(F_1)(F_2)\dots(F_k)$, w którym litery jednej warstwy są
+parami niezależne, a każda litera warstwy $F_{j+1}$ zależy od jakiejś litery warstwy $F_j$; warstwy zapisujemy
+w porządku alfabetycznym. Każdy ślad ma dokładnie jedną taką postać.
+\emph{Graf zależności} słowa $w = w_1 \dots w_n$ ma wierzchołki $1,\dots,n$ (etykieta wierzchołka $i$ to $w_i$)
+i krawędzie $i \to j$ dla $i < j$ takich, że $(w_i, w_j) \in D$. Graf \emph{zminimalizowany} to jego redukcja
+przechodnia (diagram Hassego): bez krawędzi, które są skrótem dłuższej ścieżki.
+Wierzchołek na rysunkach oznaczamy $x_i$: litera $x$ na pozycji $i$.
+
+\subsection{Specyfikacja narzędzi i sprzętu}
+Program napisano w języku \texttt{Python 3.14} z użyciem wyłącznie biblioteki standardowej
+(bez \texttt{networkx} i \texttt{graphviz}). Uruchamiano go na komputerze z procesorem \texttt{Apple M4 Pro}
+(\texttt{ARM64}, 14 rdzeni: 10 wydajnościowych i 4 energooszczędne), \texttt{48 GB} pamięci i systemem \texttt{macOS 26.7.3}. Grafy rysuje \texttt{TikZ};
+program sam generuje kod \texttt{tikzpicture} oraz tekst w formacie DOT~\cite{dot} (\texttt{Graphviz}).
+Raport kompiluje \texttt{tectonic}. Cały kod, dane i wyniki są w \texttt{raport.zip}; polecenie \texttt{make}
+uruchamia testy, program na danych i budowę raportu.
+
+\section{Część I: rozwiązanie ręczne}
+Dla akcji $a$ oznaczamy przez $W_a$ zbiór zmiennych zapisywanych, a przez $R_a$ zbiór zmiennych odczytywanych.
+Akcje $a \neq b$ są \emph{zależne}, gdy $W_a \cap (R_b \cup W_b) \neq \emptyset$ lub $W_b \cap (R_a \cup W_a) \neq \emptyset$.
+Akcja jest zawsze zależna od samej siebie (zapisuje swoją zmienną), więc $(a,a) \in D$ dla każdej litery.
+
+\subsection{Zadanie 1}
+\subsubsection{Relacje $D$ i $I$ (zadanie 1a)}
+\begin{center}
+\begin{tabular}{c|c|c|c}
+akcja & $a$: $x := x + y$ & $b$: $y := y + 2z$ & \\ \hline
+$W$ & $\{x\}$ & $\{y\}$ & \\
+$R$ & $\{x, y\}$ & $\{y, z\}$ & \\
+\end{tabular}
+\hspace{4mm}
+\begin{tabular}{c|c|c}
+$c$: $x := 3x + z$ & $d$: $z := y - z$ \\ \hline
+$\{x\}$ & $\{z\}$ \\
+$\{x, z\}$ & $\{y, z\}$ \\
+\end{tabular}
+\end{center}
+Sprawdzamy sześć par różnych akcji:
+\begin{center}
+\small
+\begin{tabular}{c|l|c}
+para & uzasadnienie & relacja \\ \hline
+$a,b$ & $b$ zapisuje $y$, a $a$ go odczytuje & $D$ \\
+$a,c$ & obie zapisują $x$ & $D$ \\
+$a,d$ & wspólna tylko $y$, odczytywana przez obie; $x \notin d$, $z \notin a$ & $I$ \\
+$b,c$ & wspólna tylko $z$, odczytywana przez obie; $y \notin c$, $x \notin b$ & $I$ \\
+$b,d$ & $d$ zapisuje $z$, a $b$ go odczytuje (też $b$ zapisuje $y$, a $d$ je odczytuje) & $D$ \\
+$c,d$ & $d$ zapisuje $z$, a $c$ go odczytuje & $D$ \\
+\end{tabular}
+\end{center}
+Stąd
+\begin{align*}
+I &= \{(a,d), (d,a), (b,c), (c,b)\},\\
+D &= \{(a,a), (b,b), (c,c), (d,d), (a,b), (b,a), (a,c), (c,a),\\ &\phantom{={}\{} (b,d), (d,b), (c,d), (d,c)\}.
+\end{align*}
+Tabela relacji (wiersz $x$, kolumna $y$):
+\begin{center}
+\begin{tabular}{c|cccc}
+ & $a$ & $b$ & $c$ & $d$ \\ \hline
+$a$ & $D$ & $D$ & $D$ & $I$ \\
+$b$ & $D$ & $D$ & $I$ & $D$ \\
+$c$ & $D$ & $I$ & $D$ & $D$ \\
+$d$ & $I$ & $D$ & $D$ & $D$ \\
+\end{tabular}
+\end{center}
+
+\subsubsection{Ślad $[w]$ dla $w = baadcb$ (zadanie 1b)}
+W słowie $baadcb$ niezależne i sąsiednie są pary $ad$ (pozycje 3--4) i $cb$ (pozycje 5--6).
+Litera $d$ może przejść w lewo przez obie litery $a$ (bo $(a,d) \in I$), ale zatrzymuje ją $b$ na pozycji 1
+($(b,d) \in D$). Daje to trzy położenia $d$: $baad$, $bada$, $bdaa$. Para $cb$ na końcu może wystąpić jako $cb$ lub $bc$;
+$c$ nie przejdzie w lewo przez $d$ ($(c,d) \in D$), więc te dwie decyzje są niezależne. Ślad ma $3 \cdot 2 = 6$ słów:
+\[
+[w] = \{baadcb,\ baadbc,\ badacb,\ badabc,\ bdaacb,\ bdaabc\}.
+\]
+
+\subsubsection{Postać normalna Foaty (zadanie 1c)}
+Algorytm ze stosami: dla każdej litery alfabetu jest stos. Słowo czytamy od prawej do lewej. Odczytaną literę $x$ kładziemy
+na jej stos, a na stosy wszystkich liter $y \neq x$ zależnych od $x$ kładziemy znacznik $\ast$.
+Potem warstwą jest zbiór liter leżących na wierzchu własnych stosów; zdejmujemy je i po jednym znaczniku ze stosów liter od nich zależnych,
+i powtarzamy do opróżnienia stosów. W tabelach zawartość stosu zapisano od spodu (lewa strona) do wierzchołka (prawa strona).
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{rl|l|l|l|l}
+krok & operacja & stos $a$ & stos $b$ & stos $c$ & stos $d$ \\ \hline
+1 & czytamy $b$ & \stos{*} & \stos{b} & \pust & \stos{*} \\
+2 & czytamy $c$ & \stos{**} & \stos{b} & \stos{c} & \stos{**} \\
+3 & czytamy $d$ & \stos{**} & \stos{b*} & \stos{c*} & \stos{**d} \\
+4 & czytamy $a$ & \stos{**a} & \stos{b**} & \stos{c**} & \stos{**d} \\
+5 & czytamy $a$ & \stos{**aa} & \stos{b***} & \stos{c***} & \stos{**d} \\
+6 & czytamy $b$ & \stos{**aa*} & \stos{b***b} & \stos{c***} & \stos{**d*} \\ \hline
+7 & warstwa $(b)$ & \stos{**aa} & \stos{b***} & \stos{c***} & \stos{**d} \\
+8 & warstwa $(ad)$ & \stos{**a} & \stos{b*} & \stos{c*} & \stos{**} \\
+9 & warstwa $(a)$ & \stos{**} & \stos{b} & \stos{c} & \stos{**} \\
+10 & warstwa $(bc)$ & \pust & \pust & \pust & \pust \\
+\end{tabular}
+\caption{Stany stosów w zadaniu 1.}
+\label{tab:stos1}
+\end{table}
+W kroku 6 na wierzchu leży tylko $b$ (stosy $a$ i $d$ kończą się znacznikiem, stos $c$ też), więc pierwsza warstwa to $(b)$;
+$b$ jest zależne od $a$ i $d$, dlatego zdejmujemy po jednym znaczniku ze stosów $a$ i $d$. Dalej analogicznie. Wynik:
+\[
+\mathrm{FNF}([w]) = (b)(ad)(a)(bc).
+\]
+
+\subsubsection{Graf zależności (zadanie 1d)}
+Wierzchołki: $b_1, a_2, a_3, d_4, c_5, b_6$. Zależne pary pozycji $i<j$ (z tabeli relacji):
+$1\to2$, $1\to3$, $1\to4$, $1\to6$, $2\to3$, $2\to5$, $2\to6$, $3\to5$, $3\to6$, $4\to5$, $4\to6$ (11 krawędzi; para $1,5$ to $b,c$, niezależna).
+Krawędzie przechodnie to $1\to3$ (bo $1\to2\to3$), $1\to6$ ($1\to4\to6$), $2\to5$ ($2\to3\to5$) i $2\to6$ ($2\to3\to6$).
+Po ich usunięciu zostaje 7 krawędzi:
+$1\to2$, $1\to4$, $2\to3$, $3\to5$, $3\to6$, $4\to5$, $4\to6$.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+  \node[v] (n1) at (0,0) {$b_1$};
+  \node[v] (n2) at (-1.2,-1.5) {$a_2$};
+  \node[v] (n4) at (1.4,-1.5) {$d_4$};
+  \node[v] (n3) at (-1.2,-3) {$a_3$};
+  \node[v] (n5) at (-1.2,-4.5) {$c_5$};
+  \node[v] (n6) at (1.4,-4.5) {$b_6$};
+  \draw[e] (n1) -- (n2); \draw[e] (n1) -- (n4); \draw[e] (n2) -- (n3);
+  \draw[e] (n3) -- (n5); \draw[e] (n3) -- (n6); \draw[e] (n4) -- (n5); \draw[e] (n4) -- (n6);
+\end{tikzpicture}
+\caption{Zminimalizowany graf zależności Diekerta słowa $baadcb$. Wiersze to warstwy $(b)(ad)(a)(bc)$.}
+\end{figure}
+Warstwy odczytane z grafu (długość najdłuższej ścieżki do wierzchołka): poziom 0: $b_1$; poziom 1: $a_2, d_4$;
+poziom 2: $a_3$; poziom 3: $c_5, b_6$. To $(b)(ad)(a)(bc)$, czyli ta sama postać co ze stosów.
+
+\subsection{Zadanie 2}
+\subsubsection{Relacje $D$ i $I$ (zadanie 2a)}
+\begin{center}
+\small
+\begin{tabular}{c|cccccc}
+ & $a$ & $b$ & $c$ & $d$ & $e$ & $f$ \\ \hline
+akcja & $x := y + z$ & $y := x + w + y$ & $x := x + y + v$ & $w := v + z$ & $v := x + v + w$ & $z := y + z + v$ \\
+$W$ & $x$ & $y$ & $x$ & $w$ & $v$ & $z$ \\
+$R$ & $y, z$ & $x, w, y$ & $x, y, v$ & $v, z$ & $x, v, w$ & $y, z, v$ \\
+\end{tabular}
+\end{center}
+Pary różnych akcji (15) i ich ocena:
+\begin{center}
+\small
+\begin{tabular}{c|l|c@{\hspace{6mm}}c|l|c}
+para & uzasadnienie & rel. & para & uzasadnienie & rel. \\ \hline
+$a,b$ & $b$ zapisuje $y$, $a$ czyta $y$ & $D$ & $c,d$ & wspólne tylko $v$, czytane obie & $I$ \\
+$a,c$ & obie zapisują $x$ & $D$ & $c,e$ & $c$ zapisuje $x$, $e$ czyta $x$ & $D$ \\
+$a,d$ & wspólne tylko $z$, czytane obie & $I$ & $c,f$ & wspólne $y, v$, czytane obie & $I$ \\
+$a,e$ & $a$ zapisuje $x$, $e$ czyta $x$ & $D$ & $d,e$ & $d$ zapisuje $w$, $e$ czyta $w$ & $D$ \\
+$a,f$ & $f$ zapisuje $z$, $a$ czyta $z$ & $D$ & $d,f$ & $f$ zapisuje $z$, $d$ czyta $z$ & $D$ \\
+$b,c$ & $c$ zapisuje $x$, $b$ czyta $x$ & $D$ & $e,f$ & $e$ zapisuje $v$, $f$ czyta $v$ & $D$ \\
+$b,d$ & $d$ zapisuje $w$, $b$ czyta $w$ & $D$ & & & \\
+$b,e$ & wspólne $x, w$, czytane obie; $y \notin e$, $v \notin b$ & $I$ & & & \\
+$b,f$ & $b$ zapisuje $y$, $f$ czyta $y$ & $D$ & & & \\
+\end{tabular}
+\end{center}
+Zatem
+\[
+I = \{(a,d), (d,a), (b,e), (e,b), (c,d), (d,c), (c,f), (f,c)\},
+\]
+a $D$ to wszystkie pozostałe pary z $A \times A$ ($36 - 8 = 28$ par: sześć par diagonalnych i $2 \cdot 11$ par różnych liter).
+\begin{center}
+\begin{tabular}{c|cccccc}
+ & $a$ & $b$ & $c$ & $d$ & $e$ & $f$ \\ \hline
+$a$ & $D$ & $D$ & $D$ & $I$ & $D$ & $D$ \\
+$b$ & $D$ & $D$ & $D$ & $D$ & $I$ & $D$ \\
+$c$ & $D$ & $D$ & $D$ & $I$ & $D$ & $I$ \\
+$d$ & $I$ & $D$ & $I$ & $D$ & $D$ & $D$ \\
+$e$ & $D$ & $I$ & $D$ & $D$ & $D$ & $D$ \\
+$f$ & $D$ & $D$ & $I$ & $D$ & $D$ & $D$ \\
+\end{tabular}
+\end{center}
+
+\subsubsection{Postać normalna Foaty $\mathrm{FNF}([u])$ (zadanie 2b)}
+Słowo $u = acdcfbbe$ czytamy od prawej: $e, b, b, f, c, d, c, a$. Każdej literze odpowiada zbiór liter, którym wstawiamy znacznik:
+$a$: $b,c,e,f$; $b$: $a,c,d,f$; $c$: $a,b,e$; $d$: $b,e,f$; $e$: $a,c,d,f$; $f$: $a,b,d,e$.
+\begin{center}
+\small
+\begin{tabular}{rl|l|l|l|l|l|l}
+krok & operacja & $a$ & $b$ & $c$ & $d$ & $e$ & $f$ \\ \hline
+1 & czytamy $e$ & \stos{*} & \pust & \stos{*} & \stos{*} & \stos{e} & \stos{*} \\
+2 & czytamy $b$ & \stos{**} & \stos{b} & \stos{**} & \stos{**} & \stos{e} & \stos{**} \\
+3 & czytamy $b$ & \stos{***} & \stos{bb} & \stos{***} & \stos{***} & \stos{e} & \stos{***} \\
+4 & czytamy $f$ & \stos{****} & \stos{bb*} & \stos{***} & \stos{****} & \stos{e*} & \stos{***f} \\
+5 & czytamy $c$ & \stos{*****} & \stos{bb**} & \stos{***c} & \stos{****} & \stos{e**} & \stos{***f} \\
+6 & czytamy $d$ & \stos{*****} & \stos{bb***} & \stos{***c} & \stos{****d} & \stos{e***} & \stos{***f*} \\
+7 & czytamy $c$ & \stos{******} & \stos{bb****} & \stos{***cc} & \stos{****d} & \stos{e****} & \stos{***f*} \\
+8 & czytamy $a$ & \stos{******a} & \stos{bb*****} & \stos{***cc*} & \stos{****d} & \stos{e*****} & \stos{***f**} \\ \hline
+9 & warstwa $(ad)$ & \stos{******} & \stos{bb***} & \stos{***cc} & \stos{****} & \stos{e***} & \stos{***f} \\
+10 & warstwa $(cf)$ & \stos{****} & \stos{bb*} & \stos{***c} & \stos{***} & \stos{e*} & \stos{***} \\
+11 & warstwa $(c)$ & \stos{***} & \stos{bb} & \stos{***} & \stos{***} & \stos{e} & \stos{***} \\
+12 & warstwa $(be)$ & \stos{*} & \stos{b} & \stos{*} & \stos{*} & \pust & \stos{*} \\
+13 & warstwa $(b)$ & \pust & \pust & \pust & \pust & \pust & \pust \\
+\end{tabular}
+\end{center}
+Po kroku 8 na wierzchu własnych stosów leżą tylko $a$ i $d$, więc pierwsza warstwa to $(ad)$. Po jej zdjęciu
+(wraz ze znacznikami: $a$ ze stosów $b,c,e,f$, $d$ ze stosów $b,e,f$) na wierzchu są $c$ i $f$, i tak dalej:
+\[
+\mathrm{FNF}([u]) = (ad)(cf)(c)(be)(b).
+\]
+
+\subsubsection{Graf zależności (zadanie 2c)}
+Wierzchołki: $a_1, c_2, d_3, c_4, f_5, b_6, b_7, e_8$. Pełny graf ma 21 krawędzi:
+$a_1 \to \{2,4,5,6,7,8\}$, $c_2 \to \{4,6,7,8\}$, $d_3 \to \{5,6,7,8\}$, $c_4 \to \{6,7,8\}$, $f_5 \to \{6,7,8\}$, $b_6 \to \{7\}$
+(para $a_1, d_3$ niezależna, $c_2, d_3$ i $c_2, f_5$ też, $c_4, d_3$ i $c_4, f_5$ też, $b_6, e_8$ i $b_7, e_8$ też).
+Krawędzie przechodnie (12): $1\to4$ ($1\to2\to4$), $1\to6$ ($1\to5\to6$), $1\to7$ ($1\to5\to6\to7$), $1\to8$ ($1\to5\to8$),
+$2\to6$ ($2\to4\to6$), $2\to7$ ($2\to4\to6\to7$), $2\to8$ ($2\to4\to8$), $3\to6$ ($3\to5\to6$), $3\to7$ ($3\to5\to6\to7$),
+$3\to8$ ($3\to5\to8$), $4\to7$ ($4\to6\to7$), $5\to7$ ($5\to6\to7$).
+Zostaje 9 krawędzi: $1\to2$, $1\to5$, $2\to4$, $3\to5$, $4\to6$, $4\to8$, $5\to6$, $5\to8$, $6\to7$.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+  \node[v] (n1) at (-1.5,0) {$a_1$};
+  \node[v] (n3) at (1.5,0) {$d_3$};
+  \node[v] (n2) at (-2.5,-1.5) {$c_2$};
+  \node[v] (n5) at (1.5,-1.5) {$f_5$};
+  \node[v] (n4) at (-2.5,-3) {$c_4$};
+  \node[v] (n6) at (-0.5,-4.5) {$b_6$};
+  \node[v] (n8) at (1.5,-4.5) {$e_8$};
+  \node[v] (n7) at (-0.5,-6) {$b_7$};
+  \draw[e] (n1) -- (n2); \draw[e] (n1) -- (n5); \draw[e] (n2) -- (n4); \draw[e] (n3) -- (n5);
+  \draw[e] (n4) -- (n6); \draw[e] (n4) -- (n8); \draw[e] (n5) -- (n6); \draw[e] (n5) -- (n8); \draw[e] (n6) -- (n7);
+\end{tikzpicture}
+\caption{Zminimalizowany graf zależności Diekerta słowa $acdcfbbe$.}
+\end{figure}
+Poziomy (najdłuższa ścieżka od źródła): $a_1, d_3$ na poziomie 0; $c_2, f_5$ na 1; $c_4$ na 2 (po $c_2$); $b_6, e_8$ na 3; $b_7$ na 4.
+To $(ad)(cf)(c)(be)(b)$, zgodnie ze stosami.
+
+\section{Część II: program}
+\subsection{Opis programu}
+Program \texttt{src/traces.py} wczytuje dane z pliku lub z wiersza poleceń i wypisuje wszystkie wyniki z zadania.
+Relację niezależności podajemy wprost jako pary (zamknięcie symetryczne dodaje program, lewa kolumna) albo przez listę akcji (prawa kolumna).
+\begin{Verbatim}[frame=single]
+alphabet: a b c d             actions:
+independence: (a,d) (b,c)       a: x := x + y
+word: baadcb                    b: y := y + 2z   (itd.)
+                              word: baadcb
+\end{Verbatim}
+Ten sam problem można podać w wierszu poleceń:
+\texttt{python3 -I src/traces.py --alphabet "a b c d" --independence "(a,d) (b,c)" --word baadcb}.
+W wariancie z listą akcji ($\texttt{actions:}$) relację $I$ wyznacza program: odczytuje zmienną zapisywaną (lewa strona
+przypisania) i zmienne odczytywane (identyfikatory po prawej stronie, np. \texttt{3x} to odczyt $x$) i stosuje definicję
+zależności z części I. Opcje \texttt{--dot} i \texttt{--tikz} zapisują graf w formacie DOT i jako \texttt{tikzpicture};
+\texttt{--stacks} pokazuje kolejne stany stosów. Błędne dane (litera spoza alfabetu, para $(a,a)$ w $I$) kończą się komunikatem i kodem 2.
+
+{\emergencystretch=3em
+Moduł jest podzielony na funkcje odpowiadające podpunktom zadania: \texttt{dependence} ($D$), \texttt{trace} (ślad),
+\texttt{build\_\allowbreak stacks} oraz \texttt{layers\_\allowbreak from\_\allowbreak stacks} (FNF ze stosów), \texttt{dependency\_\allowbreak graph} oraz \texttt{transitive\_\allowbreak reduction} (graf),
+\texttt{fnf\_\allowbreak graph} (FNF z grafu), \texttt{to\_\allowbreak dot} i \texttt{to\_\allowbreak tikz} (wyjście).
+Funkcja \texttt{analyse} wywołuje je po kolei i sprawdza, że obie metody wyznaczania FNF dają ten sam wynik,
+że warstwy spełniają definicję Foaty, a słowo powstałe z ich sklejenia należy do śladu.\par}
+
+\subsection{Algorytmy}
+Niech $n = |w|$, $k = |A|$.
+
+\paragraph{Relacje $D$ i $I$.} $D$ to dopełnienie $I$ do $A \times A$; $I$ wynika z odczytów i zapisów akcji.
+\begin{algorytm}[H]
+\setstretch{1.3}
+\begin{algorithmic}[1]
+    \Procedure{Zależności}{$A$, $W$, $R$}
+        \State $I \gets \emptyset$
+        \For{każdej pary $(a,b)\in A\times A$, $a \ne b$}
+            \If{$W_a \cap (R_b \cup W_b) = \emptyset$ \textbf{i} $W_b \cap (R_a \cup W_a) = \emptyset$}
+                \State $I \gets I \cup \{(a,b)\}$
+            \EndIf
+        \EndFor
+        \State $D \gets (A\times A) \setminus I$
+        \State \Return $(D, I)$
+    \EndProcedure
+\end{algorithmic}
+\caption{Wyznaczanie relacji zależności i niezależności}
+\end{algorytm}
+Czas $O(k^2 \cdot v)$, gdzie $v$ to liczba zmiennych (przecięcia zbiorów).
+
+\paragraph{Ślad.} Przeszukiwanie wszerz grafu, którego wierzchołkami są słowa, a krawędziami zamiany sąsiednich liter niezależnych.
+\begin{algorytm}[H]
+\setstretch{1.3}
+\begin{algorithmic}[1]
+    \Procedure{Ślad}{$w$, $I$}
+        \State $S \gets \{w\}$; $Q \gets$ kolejka zawierająca $w$
+        \While{$Q \neq \emptyset$}
+            \State $u \gets$ pobierz z $Q$
+            \For{$i = 1, \dots, |u|-1$}
+                \If{$(u_i, u_{i+1}) \in I$}
+                    \State $u' \gets u$ z zamienionymi literami na pozycjach $i$ i $i{+}1$
+                    \If{$u' \notin S$}
+                        \State $S \gets S \cup \{u'\}$; dołącz $u'$ do $Q$
+                    \EndIf
+                \EndIf
+            \EndFor
+        \EndWhile
+        \State \Return $S$
+    \EndProcedure
+\end{algorithmic}
+\caption{Ślad $[w]$ przez przeszukiwanie wszerz}
+\end{algorytm}
+Każde słowo śladu jest odwiedzane raz i daje $n-1$ kandydatów, których zbudowanie kosztuje $O(n)$, więc czas to $O(|[w]|\cdot n^2)$,
+a pamięć $O(|[w]|\cdot n)$. Rozmiar śladu może rosnąć wykładniczo: dla $n$ różnych liter parami niezależnych jest to $n!$ słów.
+Dlatego program ma limit wielkości śladu (\texttt{--trace-limit}) i dalsze kroki od śladu nie zależą.
+
+\paragraph{FNF ze stosów.}
+\begin{algorytm}[H]
+\setstretch{1.3}
+\begin{algorithmic}[1]
+    \Procedure{FNF-stosy}{$w$, $A$, $D$}
+        \State $\mathit{stos}[x] \gets$ pusty stos, dla każdego $x \in A$
+        \For{$i = n, n-1, \dots, 1$} \Comment{od prawej do lewej}
+            \State $a \gets w_i$; \textsc{push}($\mathit{stos}[a]$, $a$)
+            \For{każdego $b \in A$, $b \neq a$, $(a,b) \in D$}
+                \State \textsc{push}($\mathit{stos}[b]$, $\ast$)
+            \EndFor
+        \EndFor
+        \State $F \gets$ pusty ciąg
+        \While{któryś stos jest niepusty}
+            \State $L \gets \{x \in A : \mathit{stos}[x] \neq \emptyset \text{ i } \textsc{top}(\mathit{stos}[x]) = x\}$ \Comment{litery na wierzchu własnych stosów}
+            \For{każdego $a \in L$}
+                \State \textsc{pop}($\mathit{stos}[a]$)
+                \For{każdego $b \in A$, $b \neq a$, $(a,b) \in D$}
+                    \State \textsc{pop}($\mathit{stos}[b]$) \Comment{zdejmuje znacznik}
+                \EndFor
+            \EndFor
+            \State dołącz do $F$ warstwę $L$ posortowaną alfabetycznie
+        \EndWhile
+        \State \Return $F$
+    \EndProcedure
+\end{algorithmic}
+\caption{Postać normalna Foaty ze stosów (Diekert, Métivier)}
+\end{algorytm}
+\emph{Poprawność.} Po pierwszej fazie nad najwyższym wystąpieniem $x$ (położonym najbardziej na lewo w $w$) na stosie $x$ leży po jednym znaczniku za każdą literę leżącą w $w$ na lewo od niego i zależną od $x$
+(takie litery były czytane później). Litera na wierzchu własnego stosu nie ma więc zależnego poprzednika, czyli jest źródłem grafu zależności:
+$L$ to zbiór źródeł. Litery z $L$ są parami niezależne (zależna para miałaby znacznik nad jedną z liter), a zdjęcie ich wraz ze znacznikami
+odpowiada usunięciu źródeł z grafu. Kolejne warstwy to więc kolejne zbiory źródeł, czyli FNF. Kod sprawdza przy tym (\texttt{assert}), że przy zdejmowaniu na wierzchu rzeczywiście leży znacznik.
+Czas $O(n\cdot k)$: każda z $n$ liter jest kładziona i zdejmowana raz, a przy każdej przeglądamy $k$ liter alfabetu; warstw jest co najwyżej $n$, a ich wyznaczenie kosztuje $O(k)$ każde.
+
+\paragraph{Graf zależności i redukcja przechodnia.}
+\begin{algorytm}[H]
+\setstretch{1.3}
+\begin{algorithmic}[1]
+    \Procedure{Graf-minimalny}{$w$, $D$}
+        \State $E \gets \{(i,j) : 1 \le i < j \le n,\ (w_i, w_j) \in D\}$
+        \For{$i = n, \dots, 1$}
+            \State $\mathit{dost}[i] \gets \bigcup_{(i,j) \in E} \bigl(\{j\} \cup \mathit{dost}[j]\bigr)$ \Comment{wierzchołki osiągalne z $i$}
+        \EndFor
+        \State $E' \gets \emptyset$
+        \For{$i = 1, \dots, n$}
+            \State $P \gets \emptyset$
+            \For{każdego $j$ rosnąco, $(i,j) \in E$}
+                \If{$j \notin P$}
+                    \State $E' \gets E' \cup \{(i,j)\}$
+                \EndIf
+                \State $P \gets P \cup \mathit{dost}[j]$
+            \EndFor
+        \EndFor
+        \State \Return $E'$
+    \EndProcedure
+\end{algorithmic}
+\caption{Zminimalizowany graf zależności słowa $w$}
+\end{algorytm}
+Krawędź $(i,j)$ jest zbędna, gdy istnieje ścieżka $i \to k \to \dots \to j$ z $k \ne j$. Krawędzie prowadzą tylko ku większym indeksom,
+więc z następnika $k > j$ nie da się dojść do $j$; wystarczy zatem sumować zbiory osiągalne z następników mniejszych od $j$ (zbiory $P$).
+Zbiory są maskami bitowymi (liczby całkowite Pythona). Budowa $E$ to $O(n^2)$, a redukcja $O(|E| \cdot n/64)$, czyli $O(n^3/64)$ w najgorszym przypadku.
+
+\paragraph{FNF z grafu.}
+\begin{algorytm}[H]
+\setstretch{1.3}
+\begin{algorithmic}[1]
+    \Procedure{FNF-graf}{$w$, $E'$}
+        \State $\mathit{wej}[v] \gets$ liczba krawędzi z $E'$ wchodzących do $v$
+        \State $L_0 \gets \{v : \mathit{wej}[v] = 0\}$; $F \gets$ pusty ciąg; $j \gets 0$
+        \While{$L_j \neq \emptyset$}
+            \State dołącz do $F$ warstwę $\{w_v : v \in L_j\}$ posortowaną alfabetycznie
+            \State $L_{j+1} \gets \emptyset$
+            \For{każdego $v \in L_j$ i każdej krawędzi $(v,u) \in E'$}
+                \State $\mathit{wej}[u] \gets \mathit{wej}[u] - 1$
+                \If{$\mathit{wej}[u] = 0$}
+                    \State $L_{j+1} \gets L_{j+1} \cup \{u\}$
+                \EndIf
+            \EndFor
+            \State $j \gets j + 1$
+        \EndWhile
+        \State \Return $F$
+    \EndProcedure
+\end{algorithmic}
+\caption{Postać normalna Foaty z grafu (warstwy BFS)}
+\end{algorytm}
+Wierzchołek trafia do warstwy $j$ dopiero, gdy znikną wszyscy jego poprzednicy, więc $j$ to długość najdłuższej ścieżki prowadzącej do niego.
+Czas $O(n + |E'|)$. Liczba warstw jest równa długości najdłuższej ścieżki w grafie plus jeden, czyli minimalnej liczbie kroków
+wykonania słowa, gdy akcje niezależne wykonujemy równolegle.
+
+\subsection{Implementacja}
+Poniżej rdzeń programu: dwie fazy algorytmu ze stosami (kod~\ref{lst:stosy}) i redukcja przechodnia (kod~\ref{lst:red}).
+Pozostałe funkcje (wczytywanie, ślad, DOT, TikZ) są w \texttt{raport.zip}.
+
+\wyjscie[numbers=left,numbersep=6pt]{lst:stosy}{gen/stosy.py}{Algorytm ze stosami (\texttt{src/traces.py}).}
+
+\wyjscie[numbers=left,numbersep=6pt]{lst:red}{gen/redukcja.py}{Redukcja przechodnia z maskami bitowymi (\texttt{src/traces.py}).}
+
+\subsection{Testy}
+Testy (\texttt{tests/test\_traces.py}, \texttt{unittest}) są częścią \texttt{make}. Przebieg zapisano w \texttt{gen/tests.txt}.
+\begin{itemize}
+    \item Wyniki części I: $D$, $I$, ślad zadania 1 (6 słów), kolejne stany stosów z tabeli~\ref{tab:stos1}, wszystkie krawędzie obu grafów i obie FNF.
+    \item Sześć liter parami niezależnych (\texttt{data/niezalezne.txt}): 720 słów śladu, FNF $(abcdef)$, graf bez krawędzi.
+    \item Dla obu zadań $I$ wyznaczona z akcji jest równa $I$ podanej wprost w danych ze strony ćwiczenia.
+    \item 3000 losowych przypadków (alfabet 2--5 liter, losowe $I$, słowa do 9 liter): FNF ze stosów równa FNF z grafu; wszystkie słowa śladu mają tę samą FNF;
+          rozmiar śladu jest równy liczbie rozszerzeń liniowych grafu (liczonej niezależnie, programowaniem dynamicznym po podzbiorach);
+          redukcja ma to samo domknięcie przechodnie co pełny graf i usunięcie jakiejkolwiek krawędzi je zmienia (minimalność);
+          liczba warstw FNF jest równa długości najdłuższej ścieżki plus jeden.
+\end{itemize}
+
+\subsection{Wyniki}
+Dane z części I uruchomiono w dwóch wariantach: relacja $I$ wyznaczona z akcji (\texttt{data/zad1.txt}, \texttt{data/zad2.txt}) oraz $I$ podana wprost
+jak na stronie ćwiczenia (\texttt{data/zad1\_I.txt}, \texttt{data/zad2\_I.txt}). Oba warianty dają te same $D$, $I$, ślad, FNF i graf
+(\texttt{make} porównuje pliki DOT poleceniem \texttt{diff}, a test jednostkowy porównuje dane wejściowe). Dane testowe 1 i 2 ze strony to dokładnie zadania 1 i 2.
+
+\subsubsection{Dane testowe 1 (zadanie 1)}
+\wyjscie[]{lst:zad1txt}{gen/zad1.txt}{Wynik programu dla $A = \{a,b,c,d\}$, $w = baadcb$ (\texttt{gen/zad1.txt}).}
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[c]{0.46\textwidth}\centering
+\input{gen/zad1.tex}
+\end{minipage}
+\begin{minipage}[c]{0.34\textwidth}
+\VerbatimInput{gen/zad1.dot}
+\end{minipage}
+\caption{Graf dla $w = baadcb$: rysunek wygenerowany przez program (\texttt{--tikz}, z lewej) i ten sam graf w formacie DOT (\texttt{--dot}, z prawej).}
+\end{figure}
+
+\subsubsection{Dane testowe 2 (zadanie 2)}
+\wyjscie[]{lst:zad2txt}{gen/zad2.txt}{Wynik programu dla $A = \{a,\dots,f\}$, $w = acdcfbbe$ (\texttt{gen/zad2.txt}).}
+
+\begin{figure}[H]
+\centering
+\input{gen/zad2.tex}
+\caption{Graf wygenerowany przez program dla $w = acdcfbbe$.}
+\end{figure}
+
+\subsubsection{Stosy w programie a tabele z części I}
+Opcja \texttt{--stacks} wypisuje stany stosów po każdym kroku; dla zadania 1 są one identyczne z tabelą~\ref{tab:stos1}
+(test jednostkowy porównuje je z wartościami wpisanymi ręcznie).
+\wyjscie[firstline=10,lastline=20]{lst:zad1_stosytxt}{gen/zad1_stosy.txt}{Stosy dla $w = baadcb$ (fragment \texttt{gen/zad1\_stosy.txt}).}
+
+\subsubsection{Porównanie z częścią I}
+\begin{center}
+\small
+\begin{tabular}{l|c|c|c|c}
+ & \multicolumn{2}{c|}{zadanie 1, $w = baadcb$} & \multicolumn{2}{c}{zadanie 2, $u = acdcfbbe$} \\
+ & ręcznie & program & ręcznie & program \\ \hline
+$|D|$ & 12 & 12 & 28 & 28 \\
+$|I|$ & 4 & 4 & 8 & 8 \\
+$|[w]|$ & 6 & 6 & --- & 27 \\
+krawędzie w pełnym grafie & 11 & 11 & 21 & 21 \\
+krawędzie po redukcji & 7 & 7 & 9 & 9 \\
+FNF & $(b)(ad)(a)(bc)$ & $(b)(ad)(a)(bc)$ & $(ad)(cf)(c)(be)(b)$ & $(ad)(cf)(c)(be)(b)$ \\
+\end{tabular}
+\end{center}
+Ślad zadania 2 nie był wymagany w części I; program podaje 27 słów, a liczbę tę potwierdza niezależny test (rozszerzenia liniowe grafu).
+
+\section{Wnioski}
+Dla obu zestawów danych program dał dokładnie te same relacje $D$ i $I$, te same zbiory krawędzi zminimalizowanego grafu
+i te same postaci Foaty co rachunek ręczny: $(b)(ad)(a)(bc)$ oraz $(ad)(cf)(c)(be)(b)$. Obie metody wyznaczania FNF (stosy i warstwy grafu) zgadzały się
+we wszystkich 3000 losowych przypadkach, co empirycznie potwierdza, że warstwy z grafu to te same zbiory, które wynikają z algorytmu stosowego.
+
+Ślad może być bardzo liczny: dla 6 liter parami niezależnych (słowo $abcdef$, dane \texttt{data/niezalezne.txt}) program podaje 720 słów (\texttt{gen/niezalezne.txt}), choć FNF to jedna warstwa $(abcdef)$; test jednostkowy sprawdza obie wartości. Przeszukiwanie śladu kosztuje $O(|[w]| n^2)$ i dla słów
+o wielu niezależnych literach staje się niepraktyczne. Postać Foaty i graf wyznaczamy w czasie wielomianowym ($O(nk)$ oraz $O(n^3/64)$ dla grafu),
+więc do porównywania i analizy wykonań lepiej używać ich, a nie wyliczania śladu: dwa słowa są w tym samym śladzie dokładnie wtedy, gdy mają tę samą FNF.
+
+Warstwy FNF mają też interpretację współbieżną. Wykonanie słowa $baadcb$ da się zrealizować w 4 krokach równoległych, a $acdcfbbe$
+w 5, mimo że słowa mają 6 i 8 liter; najszersza warstwa ma 2 akcje, więc przy tych zależnościach nie da się wykorzystać więcej niż dwóch procesorów.
+Liczba kroków to długość najdłuższej ścieżki grafu zminimalizowanego, a krawędzie przechodnie (4 z 11 i 12 z 21) nic nie dodają do tej analizy.
+Minimalizacja jest zatem potrzebna do czytelnego rysunku i do porównań, a nie do samego wyznaczenia warstw.
+
+\begin{thebibliography}{9}
+    \bibitem{dm} V. Diekert, Y. Métivier: \textit{Partial Commutation and Traces}. W: Handbook of Formal Languages, tom 3, Springer, 1997, s.~457--533.
+    \url{https://www.researchgate.net/publication/280851316_Partial_Commutation_and_Traces}
+    \bibitem{cf} P. Cartier, D. Foata: \textit{Problèmes combinatoires de commutation et réarrangements}. Lecture Notes in Mathematics 85, Springer, 1969.
+    \bibitem{lab1} Treść zadań, część I: \url{http://home.agh.edu.pl/~funika/tw/lab-trace/}
+    \bibitem{lab2} Treść zadań, część II: \url{http://home.agh.edu.pl/~funika/tw/lab-trace2/}
+    \bibitem{dot} Graphviz, język DOT: \url{https://graphviz.org/doc/info/lang.html}
+\end{thebibliography}
+
+\end{document}

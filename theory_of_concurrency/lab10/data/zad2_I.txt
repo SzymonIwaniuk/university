@@ -1,0 +1,4 @@
+# Dane testowe 2 ze strony laboratorium: relacja I podana wprost
+alphabet: a b c d e f
+independence: (a,d) (d,a) (b,e) (e,b) (c,d) (d,c) (c,f) (f,c)
+word: acdcfbbe

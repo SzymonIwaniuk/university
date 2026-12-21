@@ -1,0 +1,13 @@
+{
+  "name": "tw-lab9",
+  "version": "1.0.0",
+  "description": "TW lab 9: asynchronous processing in Node.js",
+  "private": true,
+  "dependencies": {
+    "async": "^3.2.6",
+    "walkdir": "^0.4.1"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

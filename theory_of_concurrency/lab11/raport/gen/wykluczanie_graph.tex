@@ -1,0 +1,29 @@
+\begin{tikzpicture}[
+  every node/.style={font=\scriptsize},
+  st/.style={rectangle,rounded corners=2pt,draw,minimum width=19mm,minimum height=8mm,inner sep=1pt,align=center,fill=blue!8},
+  dead/.style={fill=red!25},
+  init/.style={very thick},
+  ed/.style={-{Latex[length=1.8mm]},thin}]
+\node[st,init] (s0) at (0.00,0.00) {\textbf{S$_{0}$}\\$(1,0,0,1,0,0,1)$};
+\node[st] (s1) at (3.60,0.00) {\textbf{S$_{1}$}\\$(0,1,0,1,0,0,1)$};
+\node[st] (s2) at (0.00,-2.20) {\textbf{S$_{2}$}\\$(1,0,0,0,1,0,1)$};
+\node[st] (s3) at (7.20,0.00) {\textbf{S$_{3}$}\\$(0,0,1,1,0,0,0)$};
+\node[st] (s4) at (3.60,-2.20) {\textbf{S$_{4}$}\\$(0,1,0,0,1,0,1)$};
+\node[st] (s5) at (0.00,-4.40) {\textbf{S$_{5}$}\\$(1,0,0,0,0,1,0)$};
+\node[st] (s6) at (7.20,-2.20) {\textbf{S$_{6}$}\\$(0,0,1,0,1,0,0)$};
+\node[st] (s7) at (3.60,-4.40) {\textbf{S$_{7}$}\\$(0,1,0,0,0,1,0)$};
+\draw[ed] (s0) to node[midway,fill=white,inner sep=1pt]{T0} (s1);
+\draw[ed] (s0) to node[midway,fill=white,inner sep=1pt]{T3} (s2);
+\draw[ed] (s1) to node[midway,fill=white,inner sep=1pt]{T1} (s3);
+\draw[ed] (s1) to node[midway,fill=white,inner sep=1pt]{T3} (s4);
+\draw[ed] (s2) to node[midway,fill=white,inner sep=1pt]{T0} (s4);
+\draw[ed] (s2) to node[midway,fill=white,inner sep=1pt]{T4} (s5);
+\draw[ed,bend right=45] (s3) to node[pos=0.22,fill=white,inner sep=1pt]{T2} (s0);
+\draw[ed] (s3) to node[midway,fill=white,inner sep=1pt]{T3} (s6);
+\draw[ed] (s4) to node[midway,fill=white,inner sep=1pt]{T1} (s6);
+\draw[ed] (s4) to node[midway,fill=white,inner sep=1pt]{T4} (s7);
+\draw[ed] (s5) to node[midway,fill=white,inner sep=1pt]{T0} (s7);
+\draw[ed,bend left=70] (s5) to node[pos=0.22,fill=white,inner sep=1pt]{T5} (s0);
+\draw[ed,bend right=45] (s6) to node[pos=0.22,fill=white,inner sep=1pt]{T2} (s2);
+\draw[ed,bend left=70] (s7) to node[pos=0.22,fill=white,inner sep=1pt]{T5} (s1);
+\end{tikzpicture}

@@ -1,0 +1,4 @@
+# Sześć liter parami niezależnych: ślad ma 6! = 720 słów, FNF to jedna warstwa
+alphabet: a b c d e f
+independence: (a,b) (a,c) (a,d) (a,e) (a,f) (b,c) (b,d) (b,e) (b,f) (c,d) (c,e) (c,f) (d,e) (d,f) (e,f)
+word: abcdef

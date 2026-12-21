@@ -1,0 +1,51 @@
+\begin{tikzpicture}[
+  every node/.style={font=\scriptsize},
+  st/.style={rectangle,rounded corners=2pt,draw,minimum width=16mm,minimum height=8mm,inner sep=1pt,align=center,fill=blue!8},
+  dead/.style={fill=red!25},
+  init/.style={very thick},
+  ed/.style={-{Latex[length=1.8mm]},thin}]
+\node[st,init] (s0) at (0.00,0.00) {\textbf{S$_{0}$}\\$(1,0,1,0,0,3)$};
+\node[st] (s1) at (0.00,-2.00) {\textbf{S$_{1}$}\\$(0,1,1,0,0,3)$};
+\node[st] (s2) at (4.60,0.00) {\textbf{S$_{2}$}\\$(1,0,1,0,1,2)$};
+\node[st] (s3) at (4.60,-2.00) {\textbf{S$_{3}$}\\$(0,1,1,0,1,2)$};
+\node[st] (s4) at (2.30,0.00) {\textbf{S$_{4}$}\\$(1,0,0,1,0,3)$};
+\node[st] (s5) at (9.20,0.00) {\textbf{S$_{5}$}\\$(1,0,1,0,2,1)$};
+\node[st] (s6) at (2.30,-2.00) {\textbf{S$_{6}$}\\$(0,1,0,1,0,3)$};
+\node[st] (s7) at (9.20,-2.00) {\textbf{S$_{7}$}\\$(0,1,1,0,2,1)$};
+\node[st] (s8) at (6.90,0.00) {\textbf{S$_{8}$}\\$(1,0,0,1,1,2)$};
+\node[st] (s9) at (13.80,0.00) {\textbf{S$_{9}$}\\$(1,0,1,0,3,0)$};
+\node[st] (s10) at (6.90,-2.00) {\textbf{S$_{10}$}\\$(0,1,0,1,1,2)$};
+\node[st] (s11) at (13.80,-2.00) {\textbf{S$_{11}$}\\$(0,1,1,0,3,0)$};
+\node[st] (s12) at (11.50,0.00) {\textbf{S$_{12}$}\\$(1,0,0,1,2,1)$};
+\node[st] (s13) at (11.50,-2.00) {\textbf{S$_{13}$}\\$(0,1,0,1,2,1)$};
+\node[st] (s14) at (16.10,0.00) {\textbf{S$_{14}$}\\$(1,0,0,1,3,0)$};
+\node[st] (s15) at (16.10,-2.00) {\textbf{S$_{15}$}\\$(0,1,0,1,3,0)$};
+\draw[ed] (s0) to node[midway,fill=white,inner sep=1pt]{T0} (s1);
+\draw[ed] (s1) to node[midway,fill=white,inner sep=1pt]{T1} (s2);
+\draw[ed] (s2) to node[midway,fill=white,inner sep=1pt]{T0} (s3);
+\draw[ed] (s2) to node[midway,fill=white,inner sep=1pt]{T2} (s4);
+\draw[ed] (s3) to node[midway,fill=white,inner sep=1pt]{T1} (s5);
+\draw[ed] (s3) to node[midway,fill=white,inner sep=1pt]{T2} (s6);
+\draw[ed] (s4) to node[midway,fill=white,inner sep=1pt]{T0} (s6);
+\draw[ed] (s4) to node[midway,fill=white,inner sep=1pt]{T3} (s0);
+\draw[ed] (s5) to node[midway,fill=white,inner sep=1pt]{T0} (s7);
+\draw[ed] (s5) to node[midway,fill=white,inner sep=1pt]{T2} (s8);
+\draw[ed] (s6) to node[midway,fill=white,inner sep=1pt]{T1} (s8);
+\draw[ed] (s6) to node[midway,fill=white,inner sep=1pt]{T3} (s1);
+\draw[ed] (s7) to node[midway,fill=white,inner sep=1pt]{T1} (s9);
+\draw[ed] (s7) to node[midway,fill=white,inner sep=1pt]{T2} (s10);
+\draw[ed] (s8) to node[midway,fill=white,inner sep=1pt]{T0} (s10);
+\draw[ed] (s8) to node[midway,fill=white,inner sep=1pt]{T3} (s2);
+\draw[ed] (s9) to node[midway,fill=white,inner sep=1pt]{T0} (s11);
+\draw[ed] (s9) to node[midway,fill=white,inner sep=1pt]{T2} (s12);
+\draw[ed] (s10) to node[midway,fill=white,inner sep=1pt]{T1} (s12);
+\draw[ed] (s10) to node[midway,fill=white,inner sep=1pt]{T3} (s3);
+\draw[ed] (s11) to node[midway,fill=white,inner sep=1pt]{T2} (s13);
+\draw[ed] (s12) to node[midway,fill=white,inner sep=1pt]{T0} (s13);
+\draw[ed] (s12) to node[midway,fill=white,inner sep=1pt]{T3} (s5);
+\draw[ed] (s13) to node[midway,fill=white,inner sep=1pt]{T1} (s14);
+\draw[ed] (s13) to node[midway,fill=white,inner sep=1pt]{T3} (s7);
+\draw[ed] (s14) to node[midway,fill=white,inner sep=1pt]{T0} (s15);
+\draw[ed] (s14) to node[midway,fill=white,inner sep=1pt]{T3} (s9);
+\draw[ed] (s15) to node[midway,fill=white,inner sep=1pt]{T3} (s11);
+\end{tikzpicture}

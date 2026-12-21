@@ -1,0 +1,68 @@
+== swiatla (Sygnalizacja świetlna)
+  M0=(1, 0, 0)  bounded=True k=1 safe=True
+  nodes=3 edges=3 dead=[]
+  dead_path=None
+  levels={'T0': 'L4', 'T1': 'L4', 'T2': 'L4'} live=True (exact=True)
+  reversible=True (exact=True)
+  P-inv=[[1, 1, 1]] T-inv=[[1, 1, 1]]
+  conservative=True weights=[1, 1, 1] strict=True
+  P covered=[True, True, True] T covered=[True, True, True]
+== proces (Cykl życia procesu)
+  M0=(1, 0, 0, 0, 0)  bounded=True k=1 safe=True
+  nodes=5 edges=7 dead=[]
+  dead_path=None
+  levels={'T0': 'L4', 'T1': 'L4', 'T2': 'L4', 'T3': 'L4', 'T4': 'L4', 'T5': 'L4', 'T6': 'L4'} live=True (exact=True)
+  reversible=True (exact=True)
+  P-inv=[[1, 1, 1, 1, 1]] T-inv=[[0, 1, 1, 0, 0, 0, 0], [0, 1, 0, 1, 1, 0, 0], [1, 1, 0, 0, 0, 1, 1]]
+  conservative=True weights=[1, 1, 1, 1, 1] strict=True
+  P covered=[True, True, True, True, True] T covered=[True, True, True, True, True, True, True]
+== nieodwracalna (Sieć nieodwracalna)
+  M0=(0, 1, 0, 1)  bounded=False k=None safe=False
+  nodes=6 edges=6 dead=[]
+  dead_path=None
+  levels={'T0': 'L4', 'T1': 'L4', 'T2': 'L4'} live=True (exact=False)
+  reversible=False (exact=True)
+  P-inv=[[1, 1, 1, 0]] T-inv=[]
+  conservative=False weights=None strict=False
+  P covered=[True, True, True, False] T covered=[False, False, False]
+  trunc K=8: nodes=22 edges=21 interior=10
+  rev witness=(3, 1)
+== wykluczanie (Wzajemne wykluczanie dwóch procesów)
+  M0=(1, 0, 0, 1, 0, 0, 1)  bounded=True k=1 safe=True
+  nodes=8 edges=14 dead=[]
+  dead_path=None
+  levels={'T0': 'L4', 'T1': 'L4', 'T2': 'L4', 'T3': 'L4', 'T4': 'L4', 'T5': 'L4'} live=True (exact=True)
+  reversible=True (exact=True)
+  P-inv=[[0, 0, 0, 1, 1, 1, 0], [0, 0, 1, 0, 0, 1, 1], [1, 1, 1, 0, 0, 0, 0]] T-inv=[[0, 0, 0, 1, 1, 1], [1, 1, 1, 0, 0, 0]]
+  conservative=True weights=[1, 1, 2, 1, 1, 2, 1] strict=False
+  P covered=[True, True, True, True, True, True, True] T covered=[True, True, True, True, True, True]
+== ograniczony (Producent i konsument, bufor pojemności 3)
+  M0=(1, 0, 1, 0, 0, 3)  bounded=True k=3 safe=False
+  nodes=16 edges=28 dead=[]
+  dead_path=None
+  levels={'T0': 'L4', 'T1': 'L4', 'T2': 'L4', 'T3': 'L4'} live=True (exact=True)
+  reversible=True (exact=True)
+  P-inv=[[0, 0, 0, 0, 1, 1], [0, 0, 1, 1, 0, 0], [1, 1, 0, 0, 0, 0]] T-inv=[[1, 1, 1, 1]]
+  conservative=True weights=[1, 1, 1, 1, 1, 1] strict=True
+  P covered=[True, True, True, True, True, True] T covered=[True, True, True, True]
+== nieograniczony (Producent i konsument, bufor nieograniczony)
+  M0=(1, 0, 0, 1, 0)  bounded=False k=None safe=False
+  nodes=6 edges=10 dead=[]
+  dead_path=None
+  levels={'T0': 'L4', 'T1': 'L4', 'T2': 'L4', 'T3': 'L4'} live=True (exact=False)
+  reversible=True (exact=False)
+  P-inv=[[0, 0, 0, 1, 1], [1, 1, 0, 0, 0]] T-inv=[[1, 1, 1, 1]]
+  conservative=False weights=None strict=False
+  P covered=[True, True, False, True, True] T covered=[True, True, True, True]
+  trunc K=8: nodes=36 edges=68 interior=20
+  rev witness=None
+== zakleszczenie (Sieć z zakleszczeniem)
+  M0=(1, 0, 0, 0, 0, 1)  bounded=True k=1 safe=True
+  nodes=9 edges=14 dead=[(0, 1, 0, 0, 1, 0), (0, 0, 1, 1, 0, 0)]
+  dead_path=['T0', 'T4']
+  levels={'T0': 'L3', 'T1': 'L3', 'T2': 'L3', 'T3': 'L3', 'T4': 'L3', 'T5': 'L3'} live=False (exact=True)
+  reversible=False (exact=True)
+  P-inv=[[0, 0, 1, 0, 1, 1], [1, 1, 0, 1, 0, 0]] T-inv=[[0, 1, 0, 0, 1, 1], [1, 0, 1, 1, 0, 0]]
+  conservative=True weights=[1, 1, 1, 1, 1, 1] strict=True
+  P covered=[True, True, True, True, True, True] T covered=[True, True, True, True, True, True]
+== bufor nieograniczony, obcięcie: (K, stany, krawędzie) = [(5, 24, 44), (10, 44, 84), (100, 404, 804), (1000, 4004, 8004)]

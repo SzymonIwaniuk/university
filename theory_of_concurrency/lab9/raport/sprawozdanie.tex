@@ -1,0 +1,776 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[
+    a4paper,
+    left=15mm,
+    right=15mm,
+    top=30mm,
+    bottom=25mm,
+    headheight=25mm
+]{geometry}
+\usepackage{graphicx}
+\usepackage{polski}
+\usepackage[utf8]{inputenc}
+\usepackage{enumerate}
+\usepackage{comment}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+\usepackage{indentfirst}
+\usepackage{multirow}
+\usepackage{multicol}
+\usepackage{float}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{wrapfig}
+\usepackage{layout}
+\usepackage{textcomp}
+\usepackage[center]{caption}
+\usepackage{subcaption}
+\usepackage{siunitx}
+\usepackage[mathscr]{euscript}
+\usepackage{xcolor,colortbl}
+\usepackage{setspace}
+\usepackage{algorithm}
+\usepackage[rightComments=false]{algpseudocodex}
+\usepackage{listings}
+\usepackage{amsthm}
+\usepackage{needspace}
+
+% no lone first/last lines of a paragraph on a page
+\widowpenalty=10000
+\clubpenalty=10000
+\displaywidowpenalty=10000
+
+\sisetup{output-exponent-marker=\ensuremath{\mathrm{e}}, output-decimal-marker={,}}
+\algrenewcommand\algorithmicprocedure{\textbf{Procedura}}
+\algrenewcommand\algorithmicfor{\textbf{Dla}}
+\algrenewcommand\algorithmicdo{\textbf{powtarzaj}}
+\algrenewcommand\algorithmicwhile{\textbf{Dopóki}}
+\algrenewcommand\algorithmicloop{\textbf{Powtarzaj}}
+\algrenewcommand\algorithmicif{\textbf{Jeżeli}}
+\algrenewcommand\algorithmicelse{\textbf{Inaczej}}
+\algrenewcommand\algorithmicthen{\textbf{wykonaj}}
+\algrenewcommand\algorithmicend{\textbf{Koniec}}
+\algrenewcommand\algorithmicreturn{\textbf{zwróć}}
+
+\newenvironment{algorytm}[1][htb]
+  {\par\bigskip\floatname{algorithm}{}\renewcommand{\thealgorithm}{}
+   \begin{algorithm}[#1]%
+  }{\end{algorithm}\par\bigskip}
+
+\renewcommand{\baselinestretch}{1.18}
+\renewcommand\thesubfigure{\roman{subfigure}}
+
+\renewcommand\lstlistingname{Kod}
+\lstset{
+    language=Java,
+    basicstyle=\ttfamily\footnotesize,
+    keywordstyle=\bfseries,
+    commentstyle=\itshape\color{gray},
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    numbersep=8pt,
+    frame=tb,
+    xleftmargin=6mm,
+    columns=fullflexible,
+    keepspaces=true,
+    showstringspaces=false,
+    tabsize=4,
+    captionpos=b,
+    breaklines=true,
+    postbreak=\mbox{\textcolor{gray}{$\hookrightarrow$}\space}
+}
+
+\pagestyle{fancy}
+\fancyhead[L]{
+    \includegraphics[height=12mm]{img/agh-logo.jpg}
+}
+\fancyhead[R]{}
+
+
+\setcounter{tocdepth}{1}
+
+\lstdefinelanguage{JavaScript}{
+  keywords={function,return,const,let,var,if,else,new,for,while,async,await,of,require,throw,true,false,null,undefined},
+  sensitive=true, comment=[l]{//}, morecomment=[s]{/*}{*/},
+  morestring=[b]', morestring=[b]", morestring=[b]`
+}
+\lstset{language=JavaScript}
+
+\author{Szymon Iwaniuk}
+\title{
+    \includegraphics[height=45mm]{img/agh-logo.jpg}
+    \vspace{10mm}
+    \\
+    Przetwarzanie asynchroniczne w Node.js}
+\date{Teoria Współbieżności 2025/2026, laboratorium 9 \\ 11 grudnia 2026}
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+\pagebreak
+
+\section{Wstęp}
+\subsection{Treść zadania}
+\textbf{Przetwarzanie asynchroniczne (wstęp do Node.js)} \cite{lab}
+\begin{itemize}
+    \item Uruchomić kilka razy program \texttt{node1.js}, zaobserwować kolejność wyników
+          i wyjaśnić ją na podstawie modelu przetwarzania Node.js (pętla zdarzeń, kolejka callbacków).
+    \item Omówić cztery sposoby wymuszenia kolejności: zagnieżdżone callbacki, funkcję
+          \texttt{execute}, łańcuch obietnic (\texttt{Promise}) i konstrukcję \texttt{async/await}.
+    \item \textbf{Zadanie 1a:} napisać funkcję \texttt{loop(m)}, która wykonuje $m$ razy
+          sekwencję zadań 1, 2, 3 z programu \texttt{node1c.js} (obietnice).
+    \item \textbf{Zadanie 1b:} to samo z użyciem funkcji \texttt{waterfall()} z biblioteki \texttt{async}.
+    \item \textbf{Zadanie 2:} napisać program zliczający linie we wszystkich plikach drzewa katalogów
+          (zbiór \textit{Traceroute Data}, \texttt{pam08.zip}), który wypisuje liczbę linii każdego
+          pliku i sumę globalną. Zmierzyć czas dwóch wersji: z przetwarzaniem synchronicznym
+          (jeden plik po drugim) i asynchronicznym (pliki jednocześnie). Użyć modułów
+          \texttt{walkdir} i \texttt{fs} oraz wzorca równoległego wykonania z licznikiem zakończonych zadań.
+\end{itemize}
+
+\subsection{Model przetwarzania Node.js}
+Kod JavaScript w Node.js wykonuje się w \emph{jednym wątku} (silnik V8). Operacje wejścia-wyjścia
+są o rzędy wielkości wolniejsze od instrukcji procesora, więc wątek nie czeka na ich zakończenie.
+Zleca operację systemowi i rejestruje \emph{callback}, który zostanie wywołany po jej zakończeniu.
+Pracą kieruje biblioteka \textbf{libuv}, a jej sercem jest \emph{pętla zdarzeń} (\textit{event loop}) \cite{node}:
+\begin{itemize}
+    \item Operacje sieciowe korzystają z mechanizmów systemu operacyjnego (na macOS \texttt{kqueue}),
+          bez dodatkowych wątków.
+    \item Operacje na plikach (\texttt{fs}), część operacji DNS, \texttt{crypto} i \texttt{zlib} wykonuje
+          \emph{pula wątków libuv} (domyślnie 4 wątki, zmienna \texttt{UV\_THREADPOOL\_SIZE}).
+          Po zakończeniu operacji wątek puli odkłada wynik do kolejki pętli zdarzeń.
+    \item Pętla zdarzeń przechodzi cyklicznie przez fazy: timery (\texttt{setTimeout}), callbacki
+          systemowe, \textit{poll} (zakończone operacje wejścia-wyjścia), \textit{check}
+          (\texttt{setImmediate}) i zamykanie. W każdej fazie wywołuje callbacki z jej \emph{kolejki callbacków},
+          ale tylko wtedy, gdy stos wywołań jest pusty. Callback zawsze wykonuje się do końca
+          i nie jest przerywany przez inny callback.
+    \item Osobno działają dwie kolejki o wyższym priorytecie: \texttt{process.nextTick} oraz kolejka
+          \emph{mikrozadań} (reakcje \texttt{then} obietnic). Opróżniane są po zakończeniu bieżącej operacji,
+          przed następnym callbackiem z pętli.
+\end{itemize}
+Kod \texttt{src/demo/event\_loop\_order.js} pokazuje tę hierarchię (kod~\ref{lst:evloop}).
+
+\needspace{7\baselineskip}
+\begin{lstlisting}[caption={Kolejność wykonania w Node.js (\texttt{event\_loop\_order.js}).}, label=lst:evloop, firstnumber=3]
+console.log('A: synchronous code');
+setTimeout(() => console.log('E: setTimeout 0 ms (timers queue)'), 0);
+setImmediate(() => console.log('F: setImmediate (check phase)'));
+Promise.resolve().then(() => console.log('D: Promise.then (microtask queue)'));
+process.nextTick(() => console.log('C: process.nextTick'));
+console.log('B: end of synchronous code');
+\end{lstlisting}
+
+Wyjście programu:
+\needspace{7\baselineskip}
+\begin{lstlisting}[language={}, numbers=none, basicstyle=\ttfamily\scriptsize, caption={Wyjście \texttt{event\_loop\_order.js}.}]
+A: synchronous code
+B: end of synchronous code
+C: process.nextTick
+D: Promise.then (microtask queue)
+E: setTimeout 0 ms (timers queue)
+F: setImmediate (check phase)
+\end{lstlisting}
+
+Najpierw kończy się kod synchroniczny (A, B), potem \texttt{nextTick} (C) i mikrozadania (D),
+a dopiero później callbacki pętli zdarzeń. Kolejność E i F (\texttt{setTimeout(0)} wobec \texttt{setImmediate}) nie jest
+gwarantowana w module głównym i zależy od chwili startu pętli, dlatego w tym uruchomieniu E wyprzedziło F (w innym uruchomieniu kolejność może być odwrotna).
+
+\subsection{Kolejność wyników w programie \texttt{node1.js}}
+Program uruchamia trzy razy \texttt{printAsync}, a każde wywołanie rejestruje timer z losowym opóźnieniem
+z przedziału 500--1499 ms (kod~\ref{lst:nowait}). Wywołania nie czekają na siebie:
+funkcja kończy się natychmiast, więc wiersz \texttt{done!} pojawia się jako pierwszy, a wiersze 1, 2, 3 w kolejności
+wygasania timerów, czyli w kolejności wylosowanych opóźnień.
+
+\needspace{6\baselineskip}
+\begin{lstlisting}[caption={Trzy niezależne wywołania (\texttt{node1.js}).}, label=lst:nowait, firstnumber=4]
+printAsync('1');
+printAsync('2');
+printAsync('3');
+console.log('done!');
+\end{lstlisting}
+
+Program uruchomiliśmy 6 razy (tabela~\ref{tab:nowait}). Za każdym razem \texttt{done!}
+było pierwsze, a kolejność cyfr zmieniała się: w 6 uruchomieniach wystąpiły 3 różne kolejności
+(wszystkich permutacji jest sześć). Ponieważ opóźnienia są losowane niezależnie, każda permutacja jest
+równie prawdopodobna, więc program nie daje żadnej gwarancji kolejności.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{c|l}
+uruchomienie & kolejność wypisanych linii \\ \hline
+1 & \texttt{done! 1 3 2} \\
+2 & \texttt{done! 2 3 1} \\
+3 & \texttt{done! 1 3 2} \\
+4 & \texttt{done! 1 2 3} \\
+5 & \texttt{done! 1 3 2} \\
+6 & \texttt{done! 2 3 1} \\
+\end{tabular}
+\caption{Wyjście programu \texttt{node1.js} w kolejnych uruchomieniach.}
+\label{tab:nowait}
+\end{table}
+
+\subsection{Cztery sposoby wymuszenia kolejności}
+Żeby zadanie $n+1$ wystartowało dopiero po zakończeniu zadania $n$, jego uruchomienie musi znaleźć się
+w kontynuacji zadania $n$. Strona laboratorium podaje cztery sposoby zapisania takiej kontynuacji
+(pełny kod w katalogu \texttt{src/demo}).
+
+\paragraph{1. Zagnieżdżone callbacki.} Argument \texttt{cb} funkcji \texttt{printAsync}
+jest wywoływany po wypisaniu cyfry, więc kolejne wywołanie wkładamy do niego (kod~\ref{lst:cb}).
+Rozwiązanie jest poprawne, ale każde następne zadanie zwiększa zagłębienie kodu (\textit{callback hell}),
+a obsługa błędów musi być powielana na każdym poziomie.
+
+\needspace{8\baselineskip}
+\begin{lstlisting}[caption={Zagnieżdżone callbacki (\texttt{callbacks.js}).}, label=lst:cb, firstnumber=4]
+printAsync('1', () => {
+  printAsync('2', () => {
+    printAsync('3', () => {
+      console.log('done!');
+    });
+  });
+});
+\end{lstlisting}
+
+\paragraph{2. Funkcja \texttt{execute}.} Zadania zapisujemy jako funkcje przyjmujące callback i kładziemy
+je na liście. Funkcja \texttt{execute} wywołuje zadanie o indeksie $j$, a jako jego callback przekazuje
+wywołanie zadania $j+1$. Kod jest płaski, a liczbę zadań można zmieniać bez przepisywania struktury.
+To jest ta sama idea co w \texttt{async.waterfall} z zadania 1b (kod~\ref{lst:exec}).
+
+\needspace{9\baselineskip}
+\begin{lstlisting}[caption={Funkcja \texttt{execute} (\texttt{execute.js}).}, label=lst:exec, firstnumber=5]
+function execute(tasks, done) {
+  function iterate(index) {
+    if (index === tasks.length) return done();
+    tasks[index](() => iterate(index + 1)); // the callback starts the next task
+  }
+  iterate(0);
+}
+
+const mk = (n) => (cb) => printAsync(String(n), cb);
+execute([mk(1), mk(2), mk(3)], () => console.log('done!'));
+\end{lstlisting}
+
+\paragraph{3. Obietnice (\texttt{Promise}).} \cite{promise} Funkcja \texttt{task(n)} opakowuje \texttt{printAsync}
+w obiekt \texttt{Promise}, który zostaje rozwiązany w callbacku. Metoda \texttt{then} zwraca nową obietnicę,
+więc można je łączyć w łańcuch; jeżeli funkcja przekazana do \texttt{then} zwróci obietnicę, kolejne
+\texttt{then} czeka na jej rozwiązanie (kod~\ref{lst:promise}). Błąd przechodzi wzdłuż łańcucha do
+najbliższego \texttt{catch}. Reakcje \texttt{then} wykonują się z kolejki mikrozadań.
+
+\needspace{6\baselineskip}
+\begin{lstlisting}[caption={Łańcuch obietnic (\texttt{promises.js}).}, label=lst:promise, firstnumber=4]
+task(1)
+  .then((n) => { console.log('task', n, 'done'); return task(2); })
+  .then((n) => { console.log('task', n, 'done'); return task(3); })
+  .then((n) => { console.log('task', n, 'done'); console.log('done!'); });
+\end{lstlisting}
+
+\paragraph{4. \texttt{async/await}.} \cite{await} Jest to zapis obietnic w stylu kodu sekwencyjnego (kod~\ref{lst:await}).
+Instrukcja \texttt{await} zawiesza funkcję \texttt{async}, oddaje sterowanie pętli zdarzeń i wznawia funkcję,
+gdy obietnica zostanie rozwiązana. Wątek nie jest przy tym blokowany: w czasie oczekiwania mogą się
+wykonywać inne callbacki.
+
+\needspace{8\baselineskip}
+\begin{lstlisting}[caption={Konstrukcja \texttt{async/await} (\texttt{async\_await.js}).}, label=lst:await, firstnumber=4]
+async function run() {
+  await task(1);
+  await task(2);
+  await task(3);
+  console.log('done!');
+}
+run();
+\end{lstlisting}
+
+Wszystkie cztery programy uruchomiliśmy po dwa razy (wyniki w katalogu \texttt{logs}) i za każdym razem otrzymaliśmy kolejność 1, 2, 3, \texttt{done!}.
+Przykładowo dla obietnic:
+
+\needspace{7\baselineskip}
+\begin{lstlisting}[language={}, numbers=none, basicstyle=\ttfamily\scriptsize, caption={Wyjście \texttt{promises.js} (pierwsze uruchomienie).}]
+1
+task 1 done
+2
+task 2 done
+3
+task 3 done
+done!
+\end{lstlisting}
+
+\section{Specyfikacja narzędzi i sprzętu}
+Programy zostały napisane w JavaScripcie i uruchomione w środowisku \texttt{Node.js v24.21.0}
+(silnik V8 13.6, libuv 1.52.1) z bibliotekami \texttt{async 3.2.6} i \texttt{walkdir 0.4.1}
+(zależności lokalne, plik \texttt{package.json}). Komputer: \texttt{Apple M4 Pro} (architektura \texttt{ARM64},
+14 rdzeni: 10 wydajnościowych i 4 energooszczędne), \texttt{48 GB} zunifikowanej pamięci
+i system \texttt{macOS 26}. Do weryfikacji wyników i wykresów użyty został \texttt{Python}
+z biblioteką \texttt{matplotlib}.
+
+\subsection{Metoda pomiaru}
+Zbiór \textit{Traceroute Data} (\texttt{pam08.zip}) zawiera 1000 plików \texttt{.html}
+w 50 katalogach (po jednym na kraj lub stan), razem 3\,200\,904 bajty; najmniejszy plik ma 562 B,
+największy 18\,796 B. Żaden plik nie przekracza rozmiaru porcji strumienia (64 KiB), więc każdy
+plik jest odczytywany jednym zdarzeniem \texttt{data}.
+
+Każdy pomiar to osobne uruchomienie procesu \texttt{node}, które listuje drzewo (\texttt{walkdir.sync}),
+a następnie liczy linie wybraną metodą. Mierzymy tylko liczenie linii (zegar \texttt{process.hrtime}),
+bez listowania drzewa, które jest wspólne dla wszystkich wersji (mediana 6,9 ms).
+W pomiarach nie wypisujemy wierszy z liczbą linii (opcja \texttt{--quiet}),
+żeby nie mierzyć konsoli. Warianty wykonujemy na przemian w kolejnych rundach, żeby
+dryf obciążenia komputera nie faworyzował żadnego z nich. Przed pomiarami wykonujemy
+trzy rundy rozgrzewające. Wszystkie pomiary odbywają się na \emph{ciepłej pamięci podręcznej}
+systemu plików (pliki są w pamięci operacyjnej), bo bez uprawnień administratora
+nie da się jej opróżnić na macOS. Wyniki podajemy jako medianę z kwartylami
+($Q_1$, $Q_3$) oraz minimum i maksimum. Dwie główne wersje uruchamiamy 31 razy,
+pozostałe konfiguracje 15 razy.
+
+Po każdym uruchomieniu \texttt{bench.js} sprawdza, że suma linii jest identyczna we wszystkich
+uruchomieniach i wersjach.
+
+\section{Zadanie 1a: \texttt{loop(m)} na obietnicach}
+Funkcja \texttt{task(n)} z \texttt{node1c.js} zwraca obietnicę rozwiązaną po wypisaniu $n$.
+Funkcja \texttt{loop(m)} składa sekwencję zadań 1, 2, 3 w jeden łańcuch \texttt{then}, a po zadaniu 3
+zwraca w ostatnim \texttt{then} wynik wywołania \texttt{loop} dla następnej iteracji (kod~\ref{lst:loop1a}).
+Zwrócenie obietnicy z \texttt{then} sprawia, że zewnętrzny łańcuch czeka na zakończenie
+wszystkich dalszych iteracji. Zwykła pętla \texttt{for}, która budowałaby łańcuchy w każdej iteracji,
+nie zadziałałaby: wszystkie łańcuchy ruszyłyby naraz i wyniki by się przeplatały.
+Rekurencja nie powiększa stosu, bo każdy krok wykonuje się z kolejki mikrozadań na pustym stosie.
+
+\needspace{9\baselineskip}
+\begin{lstlisting}[caption={Zadanie 1a: \texttt{loop(m)} z obietnicami (\texttt{loop\_promise.js}).}, label=lst:loop1a, firstnumber=8]
+// One step = task(n) + a log entry + a message with the time since start.
+function step(i, n) {
+  return () =>
+    task(n).then(() => {
+      log.push(`${i}.${n}`);
+      console.log(`  iteration ${i}, task ${n} done (t = ${Date.now() - t0} ms)`);
+    });
+}
+
+// loop(m) returns a Promise; iteration i+1 starts only after task 3 of iteration i.
+function loop(m, i = 1) {
+  if (i > m) return Promise.resolve();
+  return step(i, 1)()
+    .then(step(i, 2))
+    .then(step(i, 3))
+    .then(() => loop(m, i + 1));
+}
+\end{lstlisting}
+
+Pomocnicza funkcja \texttt{step} dopisuje do dziennika parę (iteracja, zadanie) po zakończeniu zadania.
+Na końcu \texttt{verifyOrder} porównuje dziennik ze wzorcem $1.1, 1.2, 1.3, 2.1, \dots, m.3$
+i wypisuje \texttt{order OK} albo kończy program z błędem. Wyjście dla $m=3$ (pomijamy wiersze z samą cyfrą, które wypisuje \texttt{printAsync}; pełny zapis w \texttt{logs/loop\_promise.txt}):
+
+\needspace{10\baselineskip}
+\begin{lstlisting}[language={}, numbers=none, basicstyle=\ttfamily\scriptsize, caption={Wyjście \texttt{loop\_promise.js 3}.}]
+  iteration 1, task 1 done (t = 561 ms)
+  iteration 1, task 2 done (t = 1570 ms)
+  iteration 1, task 3 done (t = 2783 ms)
+  iteration 2, task 1 done (t = 4276 ms)
+  iteration 2, task 2 done (t = 5590 ms)
+  iteration 2, task 3 done (t = 6850 ms)
+  iteration 3, task 1 done (t = 7356 ms)
+  iteration 3, task 2 done (t = 8362 ms)
+  iteration 3, task 3 done (t = 8909 ms)
+finished: 3 iterations in 8910 ms
+order OK (9 tasks in the required order)
+\end{lstlisting}
+
+Każde zadanie kończy się 0,5--1,5 s po poprzednim, a czasy $t$ rosną monotonicznie,
+więc zadania nie nakładają się. Cały przebieg trwał tyle, ile wynosi suma dziewięciu losowych opóźnień.
+
+\needspace{16\baselineskip}
+\begin{algorytm}[H]
+\setstretch{1.2}
+\begin{algorithmic}[1]
+    \Procedure{zadanie}{$i, n$}
+        \State utwórz obietnicę $P$
+        \State \textsc{printAsync}($n$, \textbf{callback}: dopisz $(i, n)$ do dziennika; rozwiąż $P$)
+        \State \Return $P$
+    \EndProcedure
+    \Statex
+    \Procedure{loop}{$m, i$}
+        \If{$i > m$}
+            \State \Return obietnica rozwiązana
+        \EndIf
+        \State $p \gets$ \textsc{zadanie}($i, 1$)
+        \State $p \gets p.\textsc{then}(\,\textsc{zadanie}(i, 2)\,)$
+        \State $p \gets p.\textsc{then}(\,\textsc{zadanie}(i, 3)\,)$
+        \State \Return $p.\textsc{then}(\,\textsc{loop}(m, i+1)\,)$ \Comment{zwrócona obietnica wstrzymuje łańcuch}
+    \EndProcedure
+\end{algorithmic}
+\caption{Zadanie 1a: \textsc{loop} na obietnicach (wywołanie: \textsc{loop}($m$, 1))}
+\end{algorytm}
+
+\textit{Poprawność.} Zadanie $(i, n+1)$ jest wywoływane wyłącznie z reakcji \texttt{then}
+na obietnicę zadania $(i, n)$, a ta zostaje rozwiązana dopiero w jego callbacku po wypisaniu.
+Zadanie $(i{+}1, 1)$ startuje z reakcji na obietnicę zadania $(i, 3)$. Zatem w danej chwili trwa najwyżej
+jedno zadanie, a kolejność zakończeń jest wyznaczona jednoznacznie.
+
+\section{Zadanie 1b: \texttt{loop(m)} z \texttt{async.waterfall}}
+Funkcja \texttt{async.waterfall(tasks, callback)} z biblioteki \texttt{async} \cite{async} wykonuje listę funkcji \emph{kolejno}: każda
+dostaje wynik poprzedniej oraz callback \texttt{cb(err, wynik)}, a wywołanie \texttt{cb} uruchamia następną.
+Wywołanie \texttt{cb} z błędem przerywa całość i od razu woła końcowy \texttt{callback}.
+Funkcja \texttt{loop(m)} buduje listę $3m$ kroków i przekazuje ją do jednego wywołania \texttt{waterfall}
+(kod~\ref{lst:loop1b}). Dzięki temu nie potrzebujemy rekurencji. Każdy krok przekazuje dalej etykietę
+\texttt{i.n}, więc kolejny krok widzi, które zadanie zakończyło się przed nim.
+
+\needspace{9\baselineskip}
+\begin{lstlisting}[caption={Zadanie 1b: \texttt{loop(m)} z \texttt{async.waterfall} (\texttt{loop\_waterfall.js}).}, label=lst:loop1b, firstnumber=11]
+function step(i, n) {
+  return (...args) => {
+    const cb = args.pop();
+    const prev = args[0]; // undefined for the first step
+    printAsync(n, () => {
+      log.push(`${i}.${n}`);
+      console.log(`  iteration ${i}, task ${n} done (previous: ${prev}, t = ${Date.now() - t0} ms)`);
+      cb(null, `${i}.${n}`); // the result is passed to the next step
+    });
+  };
+}
+
+// loop(m): a list of 3m steps run one after another by a single waterfall call.
+function loop(m, done) {
+  const steps = [];
+  for (let i = 1; i <= m; i++) for (let n = 1; n <= 3; n++) steps.push(step(i, n));
+  async.waterfall(steps, done);
+}
+\end{lstlisting}
+
+Wyjście dla $m=3$ (bez wierszy z samą cyfrą; każdy wiersz zawiera etykietę zadania, które zakończyło się wcześniej):
+
+\needspace{10\baselineskip}
+\begin{lstlisting}[language={}, numbers=none, basicstyle=\ttfamily\scriptsize, caption={Wyjście \texttt{loop\_waterfall.js 3}.}]
+  iteration 1, task 1 done (previous: undefined, t = 1194 ms)
+  iteration 1, task 2 done (previous: 1.1, t = 2062 ms)
+  iteration 1, task 3 done (previous: 1.2, t = 3263 ms)
+  iteration 2, task 1 done (previous: 1.3, t = 4738 ms)
+  iteration 2, task 2 done (previous: 2.1, t = 5577 ms)
+  iteration 2, task 3 done (previous: 2.2, t = 6455 ms)
+  iteration 3, task 1 done (previous: 2.3, t = 7945 ms)
+  iteration 3, task 2 done (previous: 3.1, t = 8689 ms)
+  iteration 3, task 3 done (previous: 3.2, t = 10155 ms)
+finished: 3 iterations in 10155 ms, last result 3.3
+order OK (9 tasks in the required order)
+\end{lstlisting}
+
+Pole \texttt{previous} w każdym wierszu jest równe etykiecie zadania wypisanego bezpośrednio wcześniej
+(dla pierwszego kroku \texttt{undefined}), a program kończy się komunikatem \texttt{order OK}.
+
+\begin{algorytm}[H]
+\setstretch{1.2}
+\begin{algorithmic}[1]
+    \Procedure{waterfall}{$kroki$, $koniec$}
+        \Procedure{następny}{$j$, $w$}
+            \If{$j = |kroki|$}
+                \State $koniec$($\mathrm{null}$, $w$) \State \Return
+            \EndIf
+            \State $kroki[j]$($w$, \textbf{callback} $(err, w')$:
+            \State \hspace{1.5em} \textbf{jeżeli} $err$ \textbf{to} $koniec(err)$ \textbf{inaczej} \textsc{następny}($j+1$, $w'$))
+        \EndProcedure
+        \State \textsc{następny}($0$, \textit{brak})
+    \EndProcedure
+    \Statex
+    \Procedure{krok}{$i, n$}\Comment{funkcja o sygnaturze $(w, cb)$}
+        \State \textsc{printAsync}($n$, \textbf{callback}: dopisz $(i, n)$ do dziennika; $cb(\mathrm{null}, (i, n))$)
+    \EndProcedure
+    \Statex
+    \Procedure{loop}{$m$, $koniec$}
+        \State $kroki \gets$ lista \textsc{krok}($i, n$) dla $i = 1..m$, $n = 1..3$ (w tej kolejności)
+        \State \textsc{waterfall}($kroki$, $koniec$)
+    \EndProcedure
+\end{algorithmic}
+\caption{Zadanie 1b: \textsc{loop} z funkcją \textsc{waterfall}}
+\end{algorytm}
+
+\textit{Poprawność.} Krok $j+1$ jest wywoływany tylko z callbacku kroku $j$, który krok $j$ woła po wypisaniu cyfry.
+To ta sama zasada co w zadaniu 1a, tylko stan ,,co dalej'' trzyma biblioteka (indeks $j$ w domknięciu),
+a nie łańcuch obietnic. Różnica praktyczna: callbacki nie propagują błędów same z siebie, więc każdy krok
+musi przekazać \texttt{err} do \texttt{cb}, a w obietnicach błąd wędruje do \texttt{catch} automatycznie.
+
+\section{Zadanie 2: liczba linii w plikach drzewa katalogów}
+Program \texttt{src/count\_lines.js} zlicza linie przez strumień \texttt{fs.createReadStream}
+i wzór ze strony laboratorium: dla każdego fragmentu \texttt{chunk} liczba separatorów wiersza
+(\texttt{\textbackslash r\textbackslash n}, \texttt{\textbackslash n}, \texttt{\textbackslash r}, \texttt{\textbackslash u0085}, \texttt{\textbackslash u2028}, \texttt{\textbackslash u2029})
+to \texttt{split(...).length - 1}. Listę plików zwraca \texttt{walkdir.sync} \cite{walkdir} z opcją
+\texttt{return\_object}, co pozwala odrzucić katalogi (\texttt{isFile()}). Funkcja \texttt{countFile}
+(kod~\ref{lst:countfile}) wywołuje callback z wynikiem po zdarzeniu \texttt{end}, a błędy przekazuje jako \texttt{err}.
+
+\needspace{9\baselineskip}
+\begin{lstlisting}[caption={Liczenie linii jednego pliku (\texttt{count\_lines.js}).}, label=lst:countfile, firstnumber=16]
+// Counting lines with a read stream (snippet from the lab page).
+function countFile(file, cb) {
+  let count = 0;
+  fs.createReadStream(file)
+    .on('data', (chunk) => {
+      count += chunk.toString('utf8').split(NEWLINE).length - 1;
+    })
+    .on('end', () => cb(null, count))
+    .on('error', (err) => cb(err));
+}
+\end{lstlisting}
+
+Obie wersje różnią się tylko sposobem uruchamiania \texttt{countFile}; ich kod to funkcje \texttt{runSeq}, \texttt{runPar} i \texttt{runLimited} w \texttt{src/count\_lines.js}, a algorytmy zapisujemy pseudokodem.
+
+\subsection{Wersja 1: jeden plik po drugim}
+Funkcja \texttt{next(i)} uruchamia plik $i$, a w jego callbacku wypisuje wynik i dopiero wtedy wywołuje
+\texttt{next(i+1)}. W każdej chwili otwarty jest co najwyżej jeden strumień.
+
+\begin{algorytm}[H]
+\setstretch{1.2}
+\begin{algorithmic}[1]
+    \Procedure{liczLinie}{$plik$, $cb$}
+        \State $c \gets 0$
+        \State otwórz strumień pliku
+        \State \textbf{na zdarzenie} \textit{data}($chunk$): $c \gets c + |\textsc{split}(chunk)| - 1$
+        \State \textbf{na zdarzenie} \textit{end}: $cb(\mathrm{null}, c)$
+        \State \textbf{na zdarzenie} \textit{error}($e$): $cb(e)$
+    \EndProcedure
+    \Statex
+    \Procedure{wersja1}{$pliki$}
+        \State $suma \gets 0$
+        \Procedure{następny}{$i$}
+            \If{$i = |pliki|$}
+                \State wypisz $suma$ \State \Return
+            \EndIf
+            \State \textsc{liczLinie}($pliki[i]$, \textbf{callback} $(err, c)$:
+            \State \hspace{1.5em} wypisz $(pliki[i], c)$; $suma \gets suma + c$; \textsc{następny}($i+1$))
+        \EndProcedure
+        \State \textsc{następny}($0$)
+    \EndProcedure
+\end{algorithmic}
+\caption{Zadanie 2, wersja 1: pliki jeden po drugim}
+\end{algorytm}
+
+\subsection{Wersja 2: wszystkie pliki jednocześnie}
+Wersja 2 uruchamia \texttt{countFile} dla wszystkich plików od razu, a o zakończeniu całości decyduje
+licznik niezakończonych plików (wzorzec z linku ze strony laboratorium \cite{par}). Callback każdego
+pliku dodaje wynik do sumy i zmniejsza licznik. Gdy licznik osiągnie zero, wypisujemy sumę.
+Tę samą rolę mógłby pełnić \texttt{Promise.all}.
+
+\begin{algorytm}[H]
+\setstretch{1.2}
+\begin{algorithmic}[1]
+    \Procedure{wersja2}{$pliki$}
+        \State $suma \gets 0$; \quad $licznik \gets |pliki|$
+        \For{\textbf{każdy} $f \in pliki$}
+            \State \textsc{liczLinie}($f$, \textbf{callback} $(err, c)$:
+            \State \hspace{1.5em} wypisz $(f, c)$; $suma \gets suma + c$
+            \State \hspace{1.5em} $licznik \gets licznik - 1$
+            \State \hspace{1.5em} \textbf{jeżeli} $licznik = 0$ \textbf{to} wypisz $suma$)
+        \EndFor
+    \EndProcedure
+\end{algorithmic}
+\caption{Zadanie 2, wersja 2: wszystkie pliki naraz}
+\end{algorytm}
+
+\textit{Poprawność.} Callbacki wykonują się w jednym wątku i każdy do końca, więc zapisy do
+\texttt{suma} i \texttt{licznik} nie wymagają blokad: nie ma wyścigu, mimo że pliki są czytane
+równolegle przez pulę wątków. Każdy plik woła callback dokładnie raz (po \texttt{end} albo po \texttt{error}),
+więc licznik osiąga zero dokładnie raz, po ostatnim pliku. Wiersze w wersji 2 pojawiają się w kolejności
+\emph{zakończenia} odczytu, a nie startu, więc różnią się od kolejności z wersji 1; po posortowaniu
+oba wyjścia są identyczne (\texttt{diff} pusty).
+
+\subsection{Wersja referencyjna i ograniczenie współbieżności}
+Do porównania dodaliśmy dwie wersje spoza treści zadania. Wersja \emph{blokująca} wywołuje
+\texttt{fs.readFileSync} dla kolejnych plików i nie używa ani strumieni, ani callbacków.
+Wersja z \emph{limitem} $k$ utrzymuje najwyżej $k$ plików w toku:
+po zakończeniu pliku startuje następny. Dla $k = 1$ jest to wersja 1, dla $k \ge 1000$ wersja 2.
+Limit chroni też przed wyczerpaniem deskryptorów plików przy większych drzewach.
+
+\begin{algorytm}[H]
+\setstretch{1.2}
+\begin{algorithmic}[1]
+    \Procedure{wersjaLimit}{$pliki$, $k$}
+        \State $suma \gets 0$; \quad $nast \gets 0$; \quad $wToku \gets 0$; \quad $koniec \gets 0$
+        \Procedure{uruchom}{}
+            \While{$wToku < k$ \textbf{i} $nast < |pliki|$}
+                \State $f \gets pliki[nast]$; \quad $nast \gets nast + 1$; \quad $wToku \gets wToku + 1$
+                \State \textsc{liczLinie}($f$, \textbf{callback} $(err, c)$:
+                \State \hspace{1.5em} $wToku \gets wToku - 1$; \quad $koniec \gets koniec + 1$
+                \State \hspace{1.5em} wypisz $(f, c)$; \quad $suma \gets suma + c$
+                \State \hspace{1.5em} \textbf{jeżeli} $koniec = |pliki|$ \textbf{to} wypisz $suma$ \textbf{inaczej} \textsc{uruchom}())
+            \EndWhile
+        \EndProcedure
+        \State \textsc{uruchom}()
+    \EndProcedure
+\end{algorithmic}
+\caption{Rozszerzenie: najwyżej $k$ plików w toku}
+\end{algorytm}
+
+\subsection{Weryfikacja wyniku}
+Obie wersje wypisały po 1000 wierszy i sumę \textbf{61\,823} linii:
+\begin{itemize}
+    \item \texttt{scripts/verify.py} zlicza linie w Pythonie tym samym wyrażeniem regularnym
+          i porównuje wynik \emph{plik po pliku} z wyjściem wersji 1 i wersji 2: oba wyjścia
+          są zgodne (\texttt{True}), suma w Pythonie wynosi 61\,823;
+    \item niezależna kontrola poleceniem \texttt{find \dots{} | xargs wc -l} (zliczanie znaków
+          \texttt{\textbackslash n}) daje 61\,823, czyli to samo; w danych nie ma znaków \texttt{\textbackslash r}.
+\end{itemize}
+\needspace{5\baselineskip}
+\begin{lstlisting}[language={}, numbers=none, basicstyle=\ttfamily\scriptsize, caption={Wynik \texttt{scripts/verify.py}.}]
+python: 1000 files, sum 61823
+logs/count_seq.txt: 1000 files, sum 61823, matches Python file by file: True
+logs/count_par.txt: 1000 files, sum 61823, matches Python file by file: True
+\end{lstlisting}
+Jedyną niespodzianką jest 60 plików z wynikiem 0: nie są puste, ale nie zawierają ani jednego
+znaku nowej linii (cała zawartość jest w jednym wierszu bez końcowego \texttt{\textbackslash n}), więc
+ani nasz wzór, ani \texttt{wc -l} nie liczą ich jako linii.
+
+Początek wyjścia wersji 1:
+\nopagebreak
+\nopagebreak
+\begin{lstlisting}[language={}, numbers=none, basicstyle=\ttfamily\scriptsize, caption={Początek wyjścia wersji 1 (\texttt{count\_seq.txt}).}]
+Argentina/Argentina_www.baidu.com.html 0
+Argentina/Argentina_www.blogger.com.html 0
+Argentina/Argentina_www.facebook.com.html 0
+Argentina/Argentina_www.fotolog.net.html 0
+\end{lstlisting}
+
+\section{Wyniki}
+\subsection{Wersja synchroniczna a asynchroniczna}
+Rysunek~\ref{fig:main} i tabela~\ref{tab:main} pokazują czas liczenia linii dla trzech wariantów.
+Wersja 2 (wszystkie pliki naraz) działa z medianą 27,9 ms, a wersja 1 (jeden po drugim)
+z medianą 67,3 ms, czyli wersja asynchroniczna jest 2,41 raza szybsza.
+Zakresy wyników nie zachodzą na siebie: maksimum wersji 2 (30,4 ms)
+jest mniejsze niż minimum wersji 1 (65,0 ms).
+
+\begin{figure}[!tb]
+    \centering
+    \includegraphics[width=0.6\textwidth]{img/main.png}
+    \caption{Czas liczenia linii: mediana (słupek), rozstęp międzykwartylowy (gruba linia), min--max (cienka linia)
+    i pojedyncze uruchomienia (punkty).}
+    \label{fig:main}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{l|rrrrr}
+wariant & min & Q1 & mediana & Q3 & max \\ \hline
+blokująco (\texttt{readFileSync}) & 19,6 & 20,1 & 20,5 & 20,7 & 27,9 \\
+strumienie, jeden po drugim & 65,0 & 66,4 & 67,3 & 82,0 & 95,8 \\
+strumienie, wszystkie naraz & 25,0 & 26,9 & 27,9 & 29,0 & 30,4 \\
+\end{tabular}
+\caption{Czas liczenia linii w 1000 plikach [ms], 31 uruchomień każdego wariantu.}
+\label{tab:main}
+\end{table}
+
+Najszybsza okazała się wersja blokująca (mediana 20,5 ms): wersja 2 jest od niej
+1,37 raza wolniejsza, a wersja 1 3,29 raza. To nie przeczy zaletom asynchroniczności, tylko pokazuje,
+skąd bierze się zysk. Pliki są małe (średnio około 3,2 KB) i leżą w pamięci podręcznej systemu, więc
+samo odczytanie ich zajmuje mikrosekundy. Dominuje narzut: każdy strumień to obiekt, kilka
+operacji (otwarcie, odczyt, zamknięcie) przekazywanych do puli wątków i z powrotem do pętli zdarzeń.
+W wersji 1 te opóźnienia sumują się, bo każdy plik czeka na zakończenie poprzedniego. W wersji 2
+operacje różnych plików nakładają się i opóźnienia są ukrywane. Wersja blokująca nie płaci za te przekazania,
+ale zatrzymuje cały proces na czas odczytu. Przy powolnym dysku, systemie plików w sieci
+albo programie, który ma jeszcze coś robić (obsługiwać żądania), taki program stałby w miejscu,
+a wersje asynchroniczne nie.
+
+\subsection{Limit współbieżności i rozmiar puli wątków}
+Rysunek~\ref{fig:limits} (po lewej) i tabela~\ref{tab:limit} pokazują, jak czas zależy od liczby plików
+w toku $k$. Dla $k = 1$ mediana (66,6 ms) jest praktycznie taka sama jak w wersji 1
+(67,3 ms), co potwierdza, że to ta sama strategia. Czas szybko spada: przy $k = 4$ mediana to 29,8 ms
+(przyspieszenie 2,24), a przy $k = 8$ 27,2 ms (2,45). Dalej krzywa jest prawie płaska.
+Najmniejszą medianę ma $k = 64$ (23,8 ms, przyspieszenie 2,80),
+a $k = 1000$ (wszystkie naraz) daje 29,5 ms (2,26).
+Dla $k = 1000$ czas jest o około 24\% dłuższy niż dla $k = 64$ (29,5 ms wobec 23,8 ms,
+przyspieszenie względem $k = 1$: 2,26 wobec 2,80). Dla $k \ge 256$ czas znowu rośnie (29,3 ms dla $k = 256$).
+Nie sprawdzaliśmy przyczyny; przypuszczamy, że to koszt bardzo wielu jednocześnie otwartych deskryptorów
+i długiej kolejki zadań w puli wątków (hipoteza, której nie zweryfikowaliśmy). Ograniczenie liczby otwartych plików
+jest więc nie tylko bezpieczniejsze przy większych drzewach (limit deskryptorów), ale tu także szybsze od wersji ,,wszystkie naraz''.
+
+\begin{figure}[!tb]
+    \centering
+    \includegraphics[width=\textwidth]{img/limits.png}
+    \caption{Po lewej: czas w zależności od limitu $k$ plików w toku (mediana i rozstęp międzykwartylowy).
+    Po prawej: czas wersji ,,wszystkie naraz'' dla różnych rozmiarów puli wątków libuv.}
+    \label{fig:limits}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{r|rrr|r}
+$k$ & Q1 & mediana & Q3 & przyspieszenie względem $k=1$ \\ \hline
+1 & 65,4 & 66,6 & 67,1 & 1,00 \\
+2 & 42,5 & 43,1 & 43,7 & 1,54 \\
+4 & 29,5 & 29,8 & 30,2 & 2,24 \\
+8 & 26,7 & 27,2 & 28,3 & 2,45 \\
+16 & 25,8 & 26,1 & 26,8 & 2,55 \\
+32 & 24,3 & 24,9 & 25,2 & 2,68 \\
+64 & 22,9 & 23,8 & 28,1 & 2,80 \\
+128 & 22,9 & 25,2 & 28,1 & 2,64 \\
+256 & 27,0 & 29,3 & 31,8 & 2,27 \\
+1000 & 27,3 & 29,5 & 30,5 & 2,26 \\
+\end{tabular}
+\caption{Limit $k$ plików przetwarzanych naraz: czas [ms], 15 uruchomień.}
+\label{tab:limit}
+\end{table}
+
+Rozmiar puli wątków libuv (rysunek~\ref{fig:limits} po prawej, tabela~\ref{tab:pool}) prawie nie wpływa na czas
+dla 1, 2 i 4 wątków (mediany 30,3, 30,3 i 27,8 ms, rozstępy międzykwartylowe zachodzą na siebie), a pula
+8 wątków daje to samo co 1 i 2 (30,4 ms), dopiero 16 wątków jest wyraźnie wolniejsze (40,5 ms). Wskazuje to,
+że zysk wersji 2 nie pochodzi z równoległego czytania z dysku przez wiele wątków, bo już jeden wątek puli
+daje czas zbliżony do czterech. Prawdopodobnie daje go nakładanie się kolejnych etapów obsługi plików
+(\textit{pipelining}): pętla zdarzeń zawsze ma gotową do obsługi następną operację.
+Przyczyny spadku wydajności dla 16 wątków nie badaliśmy; prawdopodobnie koszt synchronizacji
+i przełączania kontekstu wątków przy bardzo małych zadaniach.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{r|rrr|r}
+\texttt{UV\_THREADPOOL\_SIZE} & Q1 & mediana & Q3 & przyspieszenie względem 1 \\ \hline
+1 & 28,7 & 30,3 & 32,0 & 1,00 \\
+2 & 27,6 & 30,3 & 33,1 & 1,00 \\
+4 & 27,1 & 27,8 & 28,9 & 1,09 \\
+8 & 29,9 & 30,4 & 31,2 & 1,00 \\
+16 & 38,1 & 40,5 & 41,8 & 0,75 \\
+\end{tabular}
+\caption{Wersja ,,wszystkie naraz'' dla różnych rozmiarów puli wątków libuv: czas [ms].}
+\label{tab:pool}
+\end{table}
+
+Ta sama konfiguracja (wszystkie pliki naraz, 4 wątki puli) wypadła w osobnych seriach pomiarów
+z medianą 27,9 ms (tabela~\ref{tab:main}) i 27,8 ms (tabela~\ref{tab:pool}),
+a konfiguracja $k = 1$ ma medianę 66,6 ms wobec 67,3 ms dla wersji 1 (tabele~\ref{tab:limit}
+i~\ref{tab:main}), czyli powtarzalność pomiędzy seriami wynosi około 1 ms. Pierwsze podejście do pomiarów wykonaliśmy
+w czasie, gdy komputer był obciążony innymi programami: mediany były wtedy wyraźnie wyższe, a rozrzut większy,
+więc serię powtórzyliśmy na spokojniejszym komputerze i zwiększyliśmy liczbę uruchomień. Pojedyncze
+odstające uruchomienia nadal się zdarzają (maksimum wersji 1 to 95,8 ms przy medianie 67,3 ms),
+dlatego podajemy medianę i kwartyle, a nie średnią.
+
+\section{Wnioski}
+\begin{itemize}
+    \item Kolejność wyników w \texttt{node1.js} jest niedeterministyczna, bo każde wywołanie rejestruje
+          niezależny timer, a pętla zdarzeń uruchamia callbacki w kolejności ich gotowości.
+          Kolejność da się wymusić tylko przez uruchamianie następnego zadania z kontynuacji poprzedniego.
+    \item Callbacki, \texttt{execute}, obietnice i \texttt{async/await} dają ten sam efekt.
+          Zagnieżdżone callbacki gorzej się czyta i obsługuje w nich błędy; obietnice i \texttt{async/await}
+          zapisują kolejność liniowo i przenoszą błędy do jednego miejsca. \texttt{async.waterfall}
+          z zadania 1b jest odpowiednikiem \texttt{execute}: kod jest płaski, ale błędy trzeba przekazywać ręcznie
+          przez \texttt{cb}.
+    \item W zadaniach 1a i 1b program potwierdzał kolejność sam (\texttt{order OK}): zadanie startuje
+          tylko z kontynuacji poprzedniego, więc w danej chwili trwa jedno zadanie.
+    \item W zadaniu 2 obie wersje i kontrola w Pythonie dają 61\,823 linii w 1000 plikach.
+          Wersja asynchroniczna (wszystkie pliki naraz) jest 2,41 raza szybsza od sekwencyjnej
+          (27,9 ms wobec 67,3 ms), bo ukrywa opóźnienia kolejnych operacji
+          na plikach, a nie dlatego, że czyta dysk wieloma wątkami (rozmiar puli wątków nie miał wpływu
+          dla 1--4 wątków).
+    \item Wystarczy kilka plików w toku: przy $k = 8$ przyspieszenie wynosi 2,45
+          z maksymalnych 2,80. Ograniczenie $k$ jest bezpieczniejsze dla dużych drzew,
+          a prawie nic nie kosztuje.
+    \item Asynchroniczność nie jest zawsze najszybsza: przy małych plikach w pamięci podręcznej
+          wersja blokująca (20,5 ms) wygrywa z obiema. Wersje asynchroniczne
+          opłacają się tam, gdzie operacje są wolne lub proces ma równocześnie robić coś innego.
+    \item Jednowątkowy model callbacków upraszcza współbieżność: zmienne \texttt{suma} i \texttt{licznik}
+          są modyfikowane bez blokad, bo callback wykonuje się w całości. Ceną jest to, że długie obliczenie
+          w callbacku blokuje całą pętlę zdarzeń.
+\end{itemize}
+
+\emergencystretch=4em
+\begin{thebibliography}{9}
+    \bibitem{lab} \url{http://home.agh.edu.pl/~funika/tw/lab-js/}
+    \bibitem{node} \url{https://nodejs.org/en/learn/asynchronous-work/event-loop-timers-and-nexttick}
+    \bibitem{promise} \url{https://javascript.info/promise-basics}
+    \bibitem{await} \url{https://javascript.info/async-await}
+    \bibitem{async} \url{https://github.com/caolan/async}
+    \bibitem{walkdir} \url{https://www.npmjs.com/package/walkdir}
+    \bibitem{par} \url{https://stackoverflow.com/q/4631774}
+\end{thebibliography}
+
+\end{document}

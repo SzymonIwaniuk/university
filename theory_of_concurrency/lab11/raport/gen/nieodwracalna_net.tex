@@ -1,0 +1,26 @@
+\begin{tikzpicture}[
+  x=0.85cm,y=0.85cm,every node/.style={font=\scriptsize},
+  place/.style={circle,draw,minimum size=7mm,inner sep=0pt,thick},
+  trans/.style={rectangle,draw,fill=black,minimum width=1.6mm,minimum height=7mm,inner sep=0pt},
+  arc/.style={-{Latex[length=2mm]},semithick}]
+
+\node[place,label={[align=center,inner sep=1pt]left:\textbf{P0}}] (P0) at (0.00,1.80) {};
+\node[place,tokens=1,label={[align=center,inner sep=1pt]right:\textbf{P1}}] (P1) at (2.40,0.00) {};
+\node[place,label={[align=center,inner sep=1pt]left:\textbf{P2}}] (P2) at (0.00,-1.80) {};
+\node[place,tokens=1,label={[align=center,inner sep=1pt]right:\textbf{P3}}] (P3) at (5.00,0.00) {};
+\node[trans,rotate=0] (T0) at (2.40,1.80) {};
+\node[align=center,inner sep=1pt,anchor=south] at (2.40,2.25) {\textbf{T0}};
+\node[trans,rotate=0] (T1) at (2.40,-1.80) {};
+\node[align=center,inner sep=1pt,anchor=north] at (2.40,-2.25) {\textbf{T1}};
+\node[trans,rotate=90] (T2) at (-1.80,0.00) {};
+\node[align=center,inner sep=1pt,anchor=east] at (-2.25,0.00) {\textbf{T2}};
+\draw[arc] (P0) to (T0);
+\draw[arc] (T2) to (P0);
+\draw[arc] (T0) to (P1);
+\draw[arc] (P1) to (T1);
+\draw[arc] (T1) to (P2);
+\draw[arc] (P2) to (T2);
+\draw[arc,bend left=18] (P3) to (T0);
+\draw[arc,bend left=18] (T0) to (P3);
+\draw[arc] (T1) to (P3);
+\end{tikzpicture}
